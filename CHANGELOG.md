@@ -1,6 +1,6 @@
 # Changelog
 
-## [5.0.0]
+## [5.0.0] - 29.11.2026
 
 :fire: Special thanks to everyone who contributed ideas, suggested new features, reported bugs, and participated in testing the alpha/beta releases. I really appreciate your time and effort in helping make v5 a better release!
 
