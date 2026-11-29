@@ -59,6 +59,7 @@ export const LicensingTable = ({ data, isLoading }) => {
             </Typography>
           </Box>
         ),
+        rowSpanValueGetter: () => null,
       },
       {
         field: "number",
@@ -75,6 +76,7 @@ export const LicensingTable = ({ data, isLoading }) => {
         align: "center",
         valueGetter: (value) => (value ? dayjs(value, 'YYYY-MM-DD') : null),
         valueFormatter: (value) => (value ? dayjs(value).format(dateFieldsFormat) : ''),
+        rowSpanValueGetter: () => null,
       },
       {
         field: "valid_from",
@@ -84,6 +86,7 @@ export const LicensingTable = ({ data, isLoading }) => {
         align: "center",
         valueGetter: (value) => (value ? dayjs(value, 'YYYY-MM-DD').toDate() : null),
         valueFormatter: (value) => (value ? dayjs(value).format(dateFieldsFormat) : ''),
+        rowSpanValueGetter: () => null,
       },
       {
         field: "valid_until",
@@ -93,6 +96,7 @@ export const LicensingTable = ({ data, isLoading }) => {
         type: "date",
         valueGetter: (value) => (value ? dayjs(value, 'YYYY-MM-DD').toDate() : null),
         valueFormatter: (value) => (value ? dayjs(value).format(dateFieldsFormat) : ''),
+        rowSpanValueGetter: () => null,
       },
       {
         field: "expire",
@@ -113,6 +117,7 @@ export const LicensingTable = ({ data, isLoading }) => {
             </Box >
           );
         },
+        rowSpanValueGetter: () => null,
       },
       {
         field: "remarks",
