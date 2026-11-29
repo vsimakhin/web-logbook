@@ -109,6 +109,7 @@ The application will automatically create a local SQLite database on the first s
 - Update: Golang and npm packages and security patches.
 - Fix: An interrupted database migration no longer leaves the logbook in a broken state.
 - Fix: An aircraft type went missing in Aircrafts after the airplane type was changed.
+- Fix: Licensing table row span fix for the columns.
 
 ## [4.10.0] - 24.09.2026
 

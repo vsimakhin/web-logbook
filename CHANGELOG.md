@@ -39,6 +39,7 @@
 - Update: Golang and npm packages and security patches.
 - Fix: An interrupted database migration no longer leaves the logbook in a broken state.
 - Fix: An aircraft type went missing in Aircrafts after the airplane type was changed.
+- Fix: Licensing table row span fix for the columns.
 
 ## [5.0.0-beta3] - 22.11.2026
 
