@@ -72,6 +72,8 @@ The application will automatically create a local SQLite database on the first s
 
 ## [5.0.0]
 
+:fire: Special thanks to everyone who contributed ideas, suggested new features, reported bugs, and participated in testing the alpha/beta releases. I really appreciate your time and effort in helping make v5 a better release!
+
 :warning: This is a major release with a database migration (time and date fields are converted to a new internal format). Back up your database before upgrading.
 
 #### Flight records and logbook
