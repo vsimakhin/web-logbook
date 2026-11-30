@@ -144,3 +144,80 @@ func TestParseName(t *testing.T) {
 		})
 	}
 }
+
+func TestLookupCachedPersonUUID(t *testing.T) {
+	personCache := map[string]string{
+		"den|branden joris|van": "uuid-van-den-branden",
+		"john||smith":           "uuid-john-smith",
+	}
+	lastNameCache := map[string]string{
+		"van":   "uuid-van-den-branden",
+		"smith": "uuid-john-smith",
+	}
+
+	tests := []struct {
+		name       string
+		firstName  string
+		middleName string
+		lastName   string
+		role       string
+		wantUUID   string
+		wantFound  bool
+	}{
+		{
+			name:       "exact full name match",
+			firstName:  "den",
+			middleName: "Branden Joris",
+			lastName:   "Van",
+			role:       "PIC",
+			wantUUID:   "uuid-van-den-branden",
+			wantFound:  true,
+		},
+		{
+			name:       "different first and middle name with same last name must not match PIC fallback",
+			firstName:  "Orshaegen",
+			middleName: "Kathleen",
+			lastName:   "Van",
+			role:       "PIC",
+			wantUUID:   "",
+			wantFound:  false,
+		},
+		{
+			name:       "different first name with same last name must not match PIC fallback",
+			firstName:  "Jane",
+			middleName: "",
+			lastName:   "Smith",
+			role:       "PIC",
+			wantUUID:   "",
+			wantFound:  false,
+		},
+		{
+			name:       "last name only for PIC matches lastNameCache",
+			firstName:  "",
+			middleName: "",
+			lastName:   "Smith",
+			role:       "PIC",
+			wantUUID:   "uuid-john-smith",
+			wantFound:  true,
+		},
+		{
+			name:       "last name only for non-PIC does not match lastNameCache",
+			firstName:  "",
+			middleName: "",
+			lastName:   "Smith",
+			role:       "Copilot",
+			wantUUID:   "",
+			wantFound:  false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotUUID, gotFound := lookupCachedPersonUUID(tt.firstName, tt.middleName, tt.lastName, tt.role, personCache, lastNameCache)
+			if gotUUID != tt.wantUUID || gotFound != tt.wantFound {
+				t.Errorf("lookupCachedPersonUUID(%q, %q, %q, %q) = (%q, %v); want (%q, %v)",
+					tt.firstName, tt.middleName, tt.lastName, tt.role, gotUUID, gotFound, tt.wantUUID, tt.wantFound)
+			}
+		})
+	}
+}
