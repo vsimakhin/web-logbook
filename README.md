@@ -225,6 +225,8 @@ MySQL is optional, for those who prefer to store the data on a separate server. 
 ![EASA/UK CAA Logbook dark mode](./readme-assets/dark-mode.png)
 ![EASA/UK CAA Logbook mobile](./readme-assets/mobile-friendly.png)
 
+- Custom themes [support](#custom-css-and-js)
+
 ## Flight Records
 
 - Flight record details
@@ -374,7 +376,7 @@ You can generate your own certificate and key and store it in the different dire
 
 ## Custom CSS and JS
 
-To change the look of the app or add small tweaks (see example [here](https://github.com/benbox69/web-logbook-horizon)) you can load your own stylesheet and/or script without rebuilding the app or setting up a reverse proxy. Create a directory with a `custom.css` and/or a `custom.js` file and pass it with the `-custom-dir` option:
+To change the look of the app or add small tweaks you can load your own stylesheet and/or script without rebuilding the app or setting up a reverse proxy. Create a directory with a `custom.css` and/or a `custom.js` file and pass it with the `-custom-dir` option:
 
 ```sh
 ./web-logbook -custom-dir /path/to/custom
@@ -392,9 +394,23 @@ To change the look of the app or add small tweaks (see example [here](https://gi
 - `custom.js` runs with full access to the page, so use only your own scripts.
 - The app is built with MUI, which generates its own class names and injects its styles at runtime, so you may need more specific selectors or `!important` to override them.
 
-![Custom View](./readme-assets/custom-logbook-dark.png)
-
 For Docker, put the files into the mounted `/data` volume, for example `/data/custom`, and add the option to the command, see the [Docker readme](./docker/README.md#custom-css-and-js).
+
+Check these projects:
+- https://github.com/benbox69/web-logbook-horizon
+
+|  |  |
+|---|---|
+| ![light](https://github.com/benbox69/web-logbook-horizon/raw/main/screenshots/logbook-light.png) | ![dark](https://github.com/benbox69/web-logbook-horizon/raw/main/screenshots/logbook-dark.png) |
+| ![light](https://github.com/benbox69/web-logbook-horizon/raw/main/screenshots/stats-light.png) | ![dark](https://github.com/benbox69/web-logbook-horizon/raw/main/screenshots/stats-dark.png) |
+
+- https://github.com/mreif08/web-logbook-flight-deck
+
+|  |  |
+|---|---|
+| ![light](https://raw.githubusercontent.com/mreif08/web-logbook-flight-deck/main/screenshots/logbook-light.png) | ![dark](https://github.com/mreif08/web-logbook-flight-deck/raw/main/screenshots/logbook-dark.png) |
+| ![light](https://github.com/mreif08/web-logbook-flight-deck/raw/main/screenshots/dashboard-light.png) | ![dark](https://github.com/mreif08/web-logbook-flight-deck/raw/main/screenshots/dashboard-dark.png) |
+
 
 ## MySQL database
 
@@ -516,6 +532,7 @@ Thanks for bug reports, testing, improvements, and features suggestions:
   <a href="https://github.com/Thomas-DPRX" title="Thomas-DPRX"><img src="https://github.com/Thomas-DPRX.png" width="40" height="40" alt="Thomas-DPRX" /></a>
   <a href="https://github.com/dmoeyers" title="dmoeyers"><img src="https://github.com/dmoeyers.png" width="40" height="40" alt="dmoeyers" /></a>
   <a href="https://github.com/BabyDino" title="BabyDino"><img src="https://github.com/BabyDino.png" width="40" height="40" alt="BabyDino" /></a>
+  <a href="https://github.com/mreif08" title="mreif08"><img src="https://github.com/mreif08.png" width="40" height="40" alt="mreif08" /></a>
 </p>
 
 ---
