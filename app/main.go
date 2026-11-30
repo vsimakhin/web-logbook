@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	version = "5.0.0"
+	version = "5.0.1"
 
 	infoLogPrefix    = "INFO\t"
 	errorLogPrefix   = "ERROR\t"

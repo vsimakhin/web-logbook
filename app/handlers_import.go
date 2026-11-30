@@ -95,6 +95,12 @@ func (app *application) HandlerApiImportRun(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	duplicates, err := app.GetFlightRecordDuplicates()
+	if err != nil {
+		app.handleError(w, err)
+		return
+	}
+
 	// Set up response headers for NDJSON streaming
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -130,12 +136,6 @@ func (app *application) HandlerApiImportRun(w http.ResponseWriter, r *http.Reque
 	failedRecords := 0
 	skippedRecords := 0
 	flightRecords := len(importData.FlightRecords)
-
-	duplicates, err := app.GetFlightRecordDuplicates()
-	if err != nil {
-		app.handleError(w, err)
-		return
-	}
 
 	// Load settings for Self PIC label
 	selfPICLabel := "Self"
@@ -205,7 +205,6 @@ func (app *application) HandlerApiImportRun(w http.ResponseWriter, r *http.Reque
 						}
 
 						if isNightLanding && (fr.Landings.Day != 0 && fr.Landings.Night == 0) {
-							fmt.Printf("is night landing %v, day %d, night %d \n", isNightLanding, fr.Landings.Day, fr.Landings.Night)
 							fr.Landings.Night = fr.Landings.Day
 							fr.Landings.Day = 0
 							logRow(fmt.Sprintf("--- %d day landings changed to night landings", fr.Landings.Night))
@@ -242,16 +241,7 @@ func (app *application) HandlerApiImportRun(w http.ResponseWriter, r *http.Reque
 
 						// Check if person already exists (in cache)
 						pKey := strings.ToLower(firstName + "|" + middleName + "|" + lastName)
-						personUUID, exists := personCache[pKey]
-						if !exists {
-							// Fallback: check if we only have a last name and this is PIC role
-							if role == "PIC" && lastName != "" {
-								if uuidFromLastName, found := lastNameCache[strings.ToLower(lastName)]; found {
-									personUUID = uuidFromLastName
-									exists = true
-								}
-							}
-						}
+						personUUID, exists := lookupCachedPersonUUID(firstName, middleName, lastName, role, personCache, lastNameCache)
 
 						if !exists {
 							// Create new person
@@ -421,4 +411,20 @@ func parseName(fullName string, format string) (firstName, middleName, lastName 
 	}
 
 	return firstName, middleName, lastName
+}
+
+// lookupCachedPersonUUID resolves a parsed person against personCache, falling back to lastNameCache only when only a last name is present for the PIC role.
+func lookupCachedPersonUUID(firstName, middleName, lastName, role string, personCache, lastNameCache map[string]string) (string, bool) {
+	pKey := strings.ToLower(firstName + "|" + middleName + "|" + lastName)
+	if personUUID, exists := personCache[pKey]; exists {
+		return personUUID, true
+	}
+
+	if role == "PIC" && firstName == "" && middleName == "" && lastName != "" {
+		if uuidFromLastName, found := lastNameCache[strings.ToLower(lastName)]; found {
+			return uuidFromLastName, true
+		}
+	}
+
+	return "", false
 }
