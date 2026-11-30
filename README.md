@@ -70,7 +70,7 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
-## [Unreleased]
+## [5.0.1] - 30.11.2026
 
 - Fix: Person matching during CSV import no longer falls back to last-name-only lookup when a first or middle name is present.
 
