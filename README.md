@@ -67,6 +67,10 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
+## [5.0.2] - 01.12.2026
+
+- Fix: Night time calculation for return flights.
+
 ## [5.0.1] - 30.11.2026
 
 - Fix: Person matching during CSV import no longer falls back to last-name-only lookup when a first or middle name is present.
@@ -530,6 +534,7 @@ Thanks for bug reports, testing, improvements, and features suggestions:
   <a href="https://github.com/dmoeyers" title="dmoeyers"><img src="https://github.com/dmoeyers.png" width="40" height="40" alt="dmoeyers" /></a>
   <a href="https://github.com/BabyDino" title="BabyDino"><img src="https://github.com/BabyDino.png" width="40" height="40" alt="BabyDino" /></a>
   <a href="https://github.com/mreif08" title="mreif08"><img src="https://github.com/mreif08.png" width="40" height="40" alt="mreif08" /></a>
+  <a href="https://github.com/Shmiddy" title="Shmiddy"><img src="https://github.com/Shmiddy.png" width="40" height="40" alt="Shmiddy" /></a>
 </p>
 
 ---
