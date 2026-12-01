@@ -1,5 +1,9 @@
 # Changelog
 
+## [5.0.2] - 01.12.2026
+
+- Fix: Night time calculation for return flights.
+
 ## [5.0.1] - 30.11.2026
 
 - Fix: Person matching during CSV import no longer falls back to last-name-only lookup when a first or middle name is present.

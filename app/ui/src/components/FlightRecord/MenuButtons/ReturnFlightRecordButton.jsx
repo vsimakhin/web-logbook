@@ -18,7 +18,7 @@ export const ReturnFlightRecordButton = ({ flight, handleCloseMenu }) => {
     const isNextDay = departureTime && arrivalTime && arrivalTime < departureTime;
 
     const state = {
-      date: dayjs(flight.date, "YYYY-MM-DD").add(isNextDay ? 1 : 0, "day"),
+      date: dayjs(flight.date, "YYYY-MM-DD").add(isNextDay ? 1 : 0, "day").format("YYYY-MM-DD"),
       departure: {
         place: flight.arrival.place,
         time: ""

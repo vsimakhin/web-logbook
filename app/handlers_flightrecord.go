@@ -38,7 +38,7 @@ func (app *application) HandlerNightTime(w http.ResponseWriter, r *http.Request)
 
 	night, _, err := app.calculateNightTime(fr)
 	if err != nil {
-		app.errorLog.Println(err)
+		app.handleError(w, err)
 		return
 	}
 
