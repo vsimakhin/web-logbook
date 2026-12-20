@@ -199,6 +199,10 @@ Prebuilt [binaries](https://github.com/vsimakhin/web-logbook/releases/latest) ar
 
 You can access the application using any modern browser with JavaScript enabled.
 
+## iOS Application
+
+There is a [native iOS app](https://github.com/benbox69/web-logbook-ios) for the web-logbook built by [benbox69](https://github.com/benbox69). Give it a try https://apps.apple.com/app/id6830904745
+
 ## Database
 
 No external database or other dependencies are needed. SQLite is built into the application and is used by default, and the database file is created automatically on the first start.
@@ -227,6 +231,7 @@ MySQL is optional, for those who prefer to store the data on a separate server. 
 ![EASA/UK CAA Logbook mobile](./readme-assets/mobile-friendly.png)
 
 - Custom themes [support](#custom-css-and-js)
+- Native iOS application https://apps.apple.com/app/id6830904745 built by [benbox69](https://github.com/benbox69)
 
 ## Flight Records
 
