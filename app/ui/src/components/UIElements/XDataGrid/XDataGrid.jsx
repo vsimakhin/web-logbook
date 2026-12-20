@@ -110,6 +110,7 @@ const StyledDataGrid = styled(DataGrid)(({ theme }) => {
 const XDataGridContent = ({ apiRef, tableId, rows, columns, ...props }) => {
   const [paginationModel, setPaginationModel] = useLocalStorageState(`${tableId}-pagination`, { pageSize: defaultPageSize, page: 0 }, { codec: CODEC_JSON });
   const [columnsState, setColumnsState] = useLocalStorageState(`${tableId}-columns`, {}, { codec: CODEC_JSON });
+  const [sortModel, setSortModel] = useLocalStorageState(`${tableId}-sorting`, [], { codec: CODEC_JSON });
 
   const { filterModel, quickFilterModel, setQuickFilterModel } = useFilter();
   const deferredFilterModel = useDeferredValue(filterModel);
@@ -266,6 +267,9 @@ const XDataGridContent = ({ apiRef, tableId, rows, columns, ...props }) => {
         rowHeight={38}
         density="compact"
         initialState={{ columns: mergedColumnsState, ...props.initialState }}
+        // sorting
+        sortModel={sortModel || []}
+        onSortModelChange={setSortModel}
         // pagination
         paginationModel={paginationModel}
         onPaginationModelChange={setPaginationModel}

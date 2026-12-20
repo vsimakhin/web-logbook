@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { Link } from 'react-router';
+import { gridDateComparator } from '@mui/x-data-grid';
 // MUI Icons
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import AttachFileOutlinedIcon from '@mui/icons-material/AttachFileOutlined';
@@ -34,6 +35,20 @@ export const updateNested = (object, keys, value) => {
   };
 };
 
+export const dateWithDepartureTimeComparator = (v1, v2, cellParams1, cellParams2) => {
+  const dateDiff = gridDateComparator(v1, v2);
+  if (dateDiff !== 0) {
+    return dateDiff;
+  }
+
+  const time1 = cellParams1?.api?.getRow?.(cellParams1.id)?.departure?.time ?? '';
+  const time2 = cellParams2?.api?.getRow?.(cellParams2.id)?.departure?.time ?? '';
+
+  if (time1 < time2) return -1;
+  if (time1 > time2) return 1;
+  return 0;
+};
+
 export const createDateColumn = ({ field, headerName, fieldFormat = "DD/MM/YYYY", isBulkEdit, handleRowUpdate, isImportTable, ...props }) => ({
   field: field,
   headerName: headerName,
@@ -42,6 +57,7 @@ export const createDateColumn = ({ field, headerName, fieldFormat = "DD/MM/YYYY"
   type: 'date',
   valueGetter: (value) => (value ? dayjs(value, 'YYYY-MM-DD').toDate() : null),
   valueFormatter: (value) => (value ? dayjs(value).format(fieldFormat) : ''),
+  sortComparator: dateWithDepartureTimeComparator,
   renderCell: (params) => {
     if (isBulkEdit) {
       return <DateCell params={params} callBackFunction={handleRowUpdate} />;

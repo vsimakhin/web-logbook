@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix: Table sorting state is now preserved in local storage across navigation.
+- Fix: Sorting the logbook by date now uses departure time as a tie-breaker for flights on the same day.
+
 ## [5.0.2] - 01.12.2026
 
 - Fix: Night time calculation for return flights.
