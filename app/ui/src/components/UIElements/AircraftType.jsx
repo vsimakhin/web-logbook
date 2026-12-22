@@ -27,7 +27,7 @@ export const AircraftType = ({ gsize, id = "aircraft.model", label, value, handl
       id={id}
       label={fieldLabel}
       handleChange={handleChange}
-      onBlur={(e) => handleChange(id, e.target.value)}
+      onBlur={!props.multiple ? (e) => handleChange(id, e.target.value) : undefined}
       value={value}
       tooltip={fieldLabel}
       options={options || []}

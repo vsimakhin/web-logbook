@@ -224,7 +224,8 @@ export const CurrencyTable = ({ logbookData, currencyData, aircrafts }) => {
         width: 170,
         renderCell: ({ row }) => formatTimeFrame(row.time_frame, dateFieldsFormat)
       },
-      { field: "filters", headerName: "Filters", headerAlign: 'center', width: 150 },
+      { field: "filters", headerName: "Categories", headerAlign: 'center', width: 150 },
+      { field: "aircraft_types", headerName: "Aircraft Types", headerAlign: 'center', width: 150 },
       {
         field: "valid_until",
         headerName: "Valid Until",

@@ -177,4 +177,73 @@ describe('Currency helpers', () => {
       expect(formatCurrencyValue(3, 'landings.all')).toBe(3);
     });
   });
+
+  describe('evaluateCurrency with aircraft_types and filters', () => {
+    const aircrafts = [
+      { reg: 'OK-ABC', model: 'C172', category: 'SEP' },
+      { reg: 'OK-DEF', model: 'PA28', category: 'SEP' },
+      { reg: 'OK-GHI', model: 'PA34', category: 'MEP' },
+    ];
+    const flights = [
+      { date: '2026-05-10', aircraft: { reg_name: 'OK-ABC', model: 'C172' }, time: { total_time: 60 } },
+      { date: '2026-05-11', aircraft: { reg_name: 'OK-DEF', model: 'PA28' }, time: { total_time: 120 } },
+      { date: '2026-05-12', aircraft: { reg_name: 'OK-GHI', model: 'PA34' }, time: { total_time: 180 } },
+    ];
+
+    it('filters by aircraft_types alone (case-insensitive)', () => {
+      const rule = {
+        metric: 'time.total_time',
+        comparison: '>=',
+        target_value: 1,
+        time_frame: { unit: 'all_time' },
+        filters: '',
+        aircraft_types: 'c172',
+      };
+      const result = evaluateCurrency(flights, rule, aircrafts);
+      expect(result.current).toBe(60);
+      expect(result.meetsRequirement).toBe(true);
+    });
+
+    it('filters by multiple aircraft_types', () => {
+      const rule = {
+        metric: 'time.total_time',
+        comparison: '>=',
+        target_value: 3,
+        time_frame: { unit: 'all_time' },
+        filters: '',
+        aircraft_types: 'C172, PA34',
+      };
+      const result = evaluateCurrency(flights, rule, aircrafts);
+      expect(result.current).toBe(240);
+      expect(result.meetsRequirement).toBe(true);
+    });
+
+    it('combines filters (categories) and aircraft_types with AND', () => {
+      const rule = {
+        metric: 'time.total_time',
+        comparison: '>=',
+        target_value: 1,
+        time_frame: { unit: 'all_time' },
+        filters: 'SEP',
+        aircraft_types: 'PA28, PA34',
+      };
+      const result = evaluateCurrency(flights, rule, aircrafts);
+      expect(result.current).toBe(120);
+      expect(result.meetsRequirement).toBe(true);
+    });
+
+    it('returns 0 when no flights match aircraft_types', () => {
+      const rule = {
+        metric: 'time.total_time',
+        comparison: '>=',
+        target_value: 1,
+        time_frame: { unit: 'all_time' },
+        filters: '',
+        aircraft_types: 'B738',
+      };
+      const result = evaluateCurrency(flights, rule, aircrafts);
+      expect(result.current).toBe(0);
+      expect(result.meetsRequirement).toBe(false);
+    });
+  });
 });

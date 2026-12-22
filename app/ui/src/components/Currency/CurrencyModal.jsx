@@ -19,6 +19,7 @@ import ExposureOutlinedIcon from '@mui/icons-material/ExposureOutlined';
 import CardHeader from "../UIElements/CardHeader";
 import TextField from "../UIElements/TextField";
 import AircraftCategories from '../UIElements/AircraftCategories';
+import AircraftType from '../UIElements/AircraftType';
 import { queryClient } from '../../util/http/http';
 import { useErrorNotification, useSuccessNotification } from '../../hooks/useAppNotifications';
 import Select from '../UIElements/Select';
@@ -226,12 +227,21 @@ export const CurrencyModal = ({ open, onClose, payload }) => {
             />
             {currencyTimeFrame()}
             <AircraftCategories
-              gsize={{ xs: 12, sm: 12, md: 12, lg: 12, xl: 12 }}
+              gsize={{ xs: 12, sm: 6 }}
               id="filters"
-              label="Filters (Aircraft Categories)"
+              label="Aircraft Categories"
               handleChange={handleChange}
-              value={currency.filters ? currency.filters.split(',').map(item => item.trim()) : []}
+              value={currency.filters ? currency.filters.split(',').map(item => item.trim()).filter(Boolean) : []}
               options="all"
+            />
+            <AircraftType
+              gsize={{ xs: 12, sm: 6 }}
+              id="aircraft_types"
+              label="Aircraft Types"
+              tooltip="Aircraft Types"
+              handleChange={handleChange}
+              value={currency.aircraft_types ? currency.aircraft_types.split(',').map(item => item.trim()).filter(Boolean) : []}
+              multiple
             />
             {subMetrics.length > 0 &&
               <Grid size={{ xs: 12 }}>

@@ -83,6 +83,23 @@ const resolveAircraftsFromFilters = (filters, aircrafts = []) => {
   return regs;
 };
 
+const resolveAircraftTypes = (aircraftTypes) => {
+  if (!aircraftTypes) return new Set();
+  return new Set(
+    aircraftTypes.split(',').map(t => t.trim().toLowerCase()).filter(Boolean)
+  );
+};
+
+const filterFlightsByRule = (flights, rule, aircrafts) => {
+  const regs = resolveAircraftsFromFilters(rule.filters, aircrafts);
+  const types = resolveAircraftTypes(rule.aircraft_types);
+
+  return flights.filter(flight => {
+    const matchesCategory = regs.size === 0 || regs.has(flight.aircraft?.reg_name);
+    const matchesType = types.size === 0 || types.has((flight.aircraft?.model || '').trim().toLowerCase());
+    return matchesCategory && matchesType;
+  });
+};
 export const parseSubMetrics = (subMetrics) => {
   if (!subMetrics) return [];
   if (Array.isArray(subMetrics)) return subMetrics;
@@ -108,10 +125,7 @@ export const getFlightMetricValue = (flight, metric) => {
 export const evaluateCurrency = (flights, rule, aircrafts) => {
   if (!flights || flights.length === 0) return null;
 
-  const regs = resolveAircraftsFromFilters(rule.filters, aircrafts);
-  const filteredFlights = flights.filter(flight => {
-    return regs.size === 0 || regs.has(flight.aircraft?.reg_name);
-  });
+  const filteredFlights = filterFlightsByRule(flights, rule, aircrafts);
 
   const since = getStartDate(rule);
 
@@ -274,10 +288,7 @@ const getSingleMetricExpiry = (filteredFlights, metric, comparison, targetValue,
 export const getCurrencyExpiryForRule = (flights, rule, aircrafts) => {
   if (!flights || flights.length === 0 || !rule?.metric) return null;
 
-  const regs = resolveAircraftsFromFilters(rule.filters, aircrafts);
-  const filteredFlights = flights.filter(flight => {
-    return regs.size === 0 || regs.has(flight.aircraft?.reg_name);
-  });
+  const filteredFlights = filterFlightsByRule(flights, rule, aircrafts);
 
   const mainExpiry = getSingleMetricExpiry(filteredFlights, rule.metric, rule.comparison, rule.target_value, rule.time_frame);
 
