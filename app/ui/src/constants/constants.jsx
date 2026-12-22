@@ -92,6 +92,7 @@ export const CURRENCY_INITIAL_STATE = {
     value: 90
   },
   filters: "",
+  aircraft_types: "",
   sub_metrics: "",
 };
 

@@ -1,7 +1,7 @@
 package driver
 
 var (
-	schemaVersion = "105"
+	schemaVersion = "106"
 
 	UUID      = ColumnType{SQLite: "TEXT", MySQL: "VARCHAR(36)"}
 	DateTime  = ColumnType{SQLite: "TEXT", MySQL: "VARCHAR(32)"}
@@ -129,7 +129,8 @@ var currencyTable = NewTable("currency", "uuid", UUID,
 		{Name: "time_frame_value", Type: Int, Properties: "NOT NULL"},
 		{Name: "time_frame_since", Type: DateTime, Properties: "NOT NULL DEFAULT ''"},
 		{Name: "comparison", Type: SmallText, Properties: "NOT NULL"},
-		{Name: "filters", Type: FullText},
+		{Name: "filters", Type: FullText}, // category filter
+		{Name: "aircraft_types", Type: FullText},
 		{Name: "sub_metrics", Type: FullText},
 	})
 

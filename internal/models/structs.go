@@ -358,9 +358,10 @@ type Currency struct {
 		Value int    `json:"value"`
 		Since string `json:"since"`
 	} `json:"time_frame"`
-	Comparison string `json:"comparison"`
-	Filters    string `json:"filters"`
-	SubMetrics string `json:"sub_metrics"`
+	Comparison    string `json:"comparison"`
+	Filters       string `json:"filters"` // category filter
+	AircraftTypes string `json:"aircraft_types"`
+	SubMetrics    string `json:"sub_metrics"`
 }
 
 // CustomField is a type for custom fields
