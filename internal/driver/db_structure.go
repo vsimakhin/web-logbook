@@ -1,7 +1,7 @@
 package driver
 
 var (
-	schemaVersion = "106"
+	schemaVersion = "107"
 
 	UUID      = ColumnType{SQLite: "TEXT", MySQL: "VARCHAR(36)"}
 	DateTime  = ColumnType{SQLite: "TEXT", MySQL: "VARCHAR(32)"}
@@ -106,6 +106,16 @@ var tokensTable = NewTable("tokens", "id", ColumnType{SQLite: "INTEGER", MySQL: 
 		{Name: "username", Type: UUID, Properties: "NOT NULL", Index: true},
 		{Name: "token", Type: BigText, Properties: "NOT NULL"},
 		{Name: "created_at", Type: DateTime, Properties: "NOT NULL"},
+	})
+
+var apiKeysTable = NewTable("api_keys", "uuid", UUID,
+	[]Column{
+		{Name: "name", Type: SmallText, Properties: "NOT NULL"},
+		{Name: "key_hash", Type: SmallText, Properties: "NOT NULL", Index: true},
+		{Name: "key_prefix", Type: SmallText, Properties: "NOT NULL"},
+		{Name: "scope", Type: SmallText, Properties: "NOT NULL"},
+		{Name: "created_at", Type: DateTime, Properties: "NOT NULL"},
+		{Name: "last_used_at", Type: DateTime},
 	})
 
 var aircraftsTable = NewTable("aircrafts", "reg_name", SmallText,

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- New: Named API keys can now be created and revoked in Settings (with optional read-only scope).
 - New: Currency rules can now be filtered by aircraft type in addition to aircraft categories.
 - Fix: Table sorting state is now preserved in local storage across navigation.
 - Fix: Sorting the logbook by date now uses departure time as a tie-breaker for flights on the same day.

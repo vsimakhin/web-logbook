@@ -29,6 +29,13 @@ func (app *application) routes() *chi.Mux {
 		// logout
 		r.Post("/logout", app.HandlerLogout)
 
+		// api keys
+		r.Route("/auth/api-keys", func(r chi.Router) {
+			r.Get("/", app.HandlerApiAPIKeysList)
+			r.Post("/", app.HandlerApiAPIKeyNew)
+			r.Delete("/{uuid}", app.HandlerApiAPIKeyDelete)
+		})
+
 		// logbook
 		r.Route("/logbook", func(r chi.Router) {
 			r.With(middleware.Compress(5)).Get("/data", app.HandlerApiLogbookData)
