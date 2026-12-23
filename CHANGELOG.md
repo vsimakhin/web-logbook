@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.
 - New: Named API keys can now be created and revoked in Settings (with optional read-only scope).
