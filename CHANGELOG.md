@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Update: Golang and npm packages/security patches.
 - New: Named API keys can now be created and revoked in Settings (with optional read-only scope).
 - New: Currency rules can now be filtered by aircraft type in addition to aircraft categories.
 - Fix: Table sorting state is now preserved in local storage across navigation.
