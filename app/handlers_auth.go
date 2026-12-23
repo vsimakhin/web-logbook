@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/vsimakhin/web-logbook/internal/models"
 )
 
 type LoginAttempts struct {
@@ -25,6 +26,8 @@ type contextKey string
 const userContextKey contextKey = "user"
 const tokenContextKey contextKey = "token"
 const authContextKey contextKey = "auth"
+const authTypeContextKey contextKey = "authType"
+const apiKeyScopeContextKey contextKey = "apiKeyScope"
 
 var loginAttempts = make(map[string]LoginAttempts)
 
@@ -124,12 +127,41 @@ func (app *application) Auth(next http.Handler) http.Handler {
 		}
 
 		// ok, auth is enabled
-		tokenString := r.Header.Get("Authorization")
-		if tokenString == "" {
-			http.Error(w, "Missing authorization header", http.StatusUnauthorized)
+		authHeader := r.Header.Get("Authorization")
+		if authHeader == "" {
+			app.writeErrorResponse(w, http.StatusUnauthorized, "Missing authorization header")
 			return
 		}
-		tokenString = tokenString[len("Bearer "):]
+		if !strings.HasPrefix(authHeader, "Bearer ") {
+			app.writeErrorResponse(w, http.StatusUnauthorized, "Invalid authorization header")
+			return
+		}
+		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+
+		if strings.HasPrefix(tokenString, models.APIKeyPrefix) {
+			apiKey, err := app.db.VerifyAPIKey(tokenString)
+			if err != nil {
+				app.errorLog.Println(err)
+				app.writeErrorResponse(w, http.StatusUnauthorized, "Invalid API key")
+				return
+			}
+
+			if isAPIKeyRestrictedPath(r.URL.Path) {
+				app.writeErrorResponse(w, http.StatusForbidden, "API keys cannot access this endpoint")
+				return
+			}
+
+			if apiKey.Scope == models.APIKeyScopeReadOnly && !isReadOnlyMethod(r.Method) {
+				app.writeErrorResponse(w, http.StatusForbidden, "API key is read-only")
+				return
+			}
+
+			ctx := context.WithValue(r.Context(), userContextKey, apiKey.Name)
+			ctx = context.WithValue(ctx, authTypeContextKey, "api_key")
+			ctx = context.WithValue(ctx, apiKeyScopeContextKey, apiKey.Scope)
+			next.ServeHTTP(w, r.WithContext(ctx))
+			return
+		}
 
 		err = app.verifyToken(tokenString)
 		if err != nil {
@@ -155,9 +187,21 @@ func (app *application) Auth(next http.Handler) http.Handler {
 
 		ctx := context.WithValue(r.Context(), userContextKey, userID)
 		ctx = context.WithValue(ctx, tokenContextKey, tokenString)
+		ctx = context.WithValue(ctx, authTypeContextKey, "jwt")
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func isAPIKeyRestrictedPath(path string) bool {
+	return strings.HasPrefix(path, "/api/settings") ||
+		strings.HasPrefix(path, "/api/db") ||
+		strings.HasPrefix(path, "/api/auth/api-keys") ||
+		path == "/api/logout"
+}
+
+func isReadOnlyMethod(method string) bool {
+	return method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions
 }
 
 // HandlerLogin logs the user in

@@ -4,6 +4,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import Switch from "@mui/material/Switch";
 // Custom
 import TextField from "../../UIElements/TextField";
+import APIKeysSection from "./APIKeys/APIKeysSection";
 
 export const AuthSettings = ({ settings, handleChange }) => {
 
@@ -60,6 +61,7 @@ export const AuthSettings = ({ settings, handleChange }) => {
           disabled={!settings.auth_enabled}
         />
       </Grid>
+      <APIKeysSection authEnabled={settings?.auth_enabled ?? false} />
     </>
   );
 };
