@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: medium
 created: 2026-12-24
 version: 5.1.0
@@ -90,6 +90,26 @@ Complexity: low to medium. Risk: medium, because this is the main data-entry for
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #619. There is no separate task file.
+
+**Changes**
+
+- The form remembers the last server copy. When new data arrives, edited values stay and all other values come from the server.
+- After a track change, the track and the distance come from the server.
+- If the track is removed while the route has unsaved edits, the distance is recalculated for the edited route.
+- After Save, the server copy becomes the new baseline, including values the server calculates or drops. Opening another record still replaces the form completely.
+
+**Files**
+
+- `app/ui/src/components/FlightRecord/FlightRecord.jsx`
+- `app/ui/src/components/FlightRecord/helpers.jsx`
+- `app/ui/src/components/FlightRecord/helpers.test.jsx`
+
+**Verification**
+
+- New Vitest tests for the merge rules, plus tests of the mounted page with the real query client and router under `StrictMode`: page mark, track upload and reset, Save, a new record, switching records, and edits typed during a refetch
+- Not verified: Manual check of all five actions in a browser. Please try them before merging, because this is the main data-entry form
+
+**Changelog**
+
+- `- Fix: Unsaved changes in a flight record are kept when marking a new PDF page or changing the track.`
