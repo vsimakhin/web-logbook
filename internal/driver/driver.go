@@ -95,20 +95,21 @@ func validateDB(db *sql.DB, engine string) error {
 	return nil
 }
 
-func getSchemaVersion(db *sql.DB) (highestVersion string) {
+// getSchemaVersion returns the most recently stored valid schema version, so a stamp
+// of an older app version on an already upgraded database is not ignored.
+// Rows are ordered by id, because created_at contains dates in different formats.
+func getSchemaVersion(db *sql.DB) (currentVersion string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	rows, err := db.QueryContext(ctx, "SELECT version FROM metadata")
+	rows, err := db.QueryContext(ctx, "SELECT version FROM metadata ORDER BY id DESC")
 	if err != nil {
 		fmt.Println(err)
 		return "unknown"
 	}
 	defer rows.Close()
 
-	var highest *version.Version
-
-	for rows.Next() {
+	for currentVersion == "" && rows.Next() {
 		var raw string
 
 		if err := rows.Scan(&raw); err != nil {
@@ -116,15 +117,12 @@ func getSchemaVersion(db *sql.DB) (highestVersion string) {
 			return "unknown"
 		}
 
-		current, err := version.NewVersion(raw)
-		if err != nil {
+		if _, err := version.NewVersion(raw); err != nil {
 			fmt.Printf("Invalid schema version %q: %v\n", raw, err)
 			continue
 		}
 
-		if highest == nil || current.GreaterThan(highest) {
-			highest = current
-		}
+		currentVersion = raw
 	}
 
 	if err := rows.Err(); err != nil {
@@ -132,18 +130,16 @@ func getSchemaVersion(db *sql.DB) (highestVersion string) {
 		return "unknown"
 	}
 
-	if highest == nil {
+	if currentVersion == "" {
 		fmt.Println("No valid versions found in 'metadata'")
 		return "unknown"
 	}
 
-	highestVersion = highest.Original()
-
-	if highestVersion != schemaVersion {
-		fmt.Printf("Schema version (%s) mismatch\n", highestVersion)
+	if currentVersion != schemaVersion {
+		fmt.Printf("Schema version (%s) mismatch\n", currentVersion)
 	}
 
-	return highestVersion
+	return currentVersion
 }
 
 func updateSchemaVersion(db *sql.DB) error {

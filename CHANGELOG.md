@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix: The logbook loads correctly after switching back from an older app version.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.

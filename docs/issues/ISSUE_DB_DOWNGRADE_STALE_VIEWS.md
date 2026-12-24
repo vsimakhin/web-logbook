@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: high
 created: 2026-12-24
 version: 5.1.0
@@ -95,6 +95,26 @@ Complexity: low. Risk: medium, because the check guards the data migration.
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #617. There is no separate task file.
+
+**Changes**
+
+- `getSchemaVersion` returns the most recently stored valid version (`ORDER BY id DESC`) instead of the highest one. A stamp left by an older release now triggers the reconciliation, which recreates the views and converts old-format records.
+- This also stops the app from reconciling on every start when the database once carried a higher version.
+- No `schemaVersion` bump. Databases already in this state are repaired at the next start.
+
+**Files**
+
+- `internal/driver/driver.go`
+- `internal/driver/driver_test.go`
+
+**Verification**
+
+- New `internal/driver/driver_test.go`: stale views after a downgrade, conversion of old records, no repeated stamps, and dotted, invalid and mixed versions
+- Smoke test with the built binary: replaced the view and stamped `103` after `107`. The logbook loads again, and a second start adds no row
+- Not verified: A round trip with a real 4.x binary
+- Not verified: MySQL
+
+**Changelog**
+
+- `- Fix: The logbook loads correctly after switching back from an older app version.`
