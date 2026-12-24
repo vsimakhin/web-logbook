@@ -67,6 +67,10 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
+## [Unreleased]
+
+- Fix: Unsaved changes in a flight record are kept when marking a new PDF page or changing the track.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.

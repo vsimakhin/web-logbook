@@ -1,5 +1,6 @@
 import { useLocation, useParams } from "react-router-dom";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 // MUI UI elements
 import Grid from "@mui/material/Grid";
 import LinearProgress from '@mui/material/LinearProgress';
@@ -11,18 +12,42 @@ import FlightMap from "../FlightMap/FlightMap";
 import Attachments from "../FlightRecordAttachment/Attachments";
 import FlightRecordPersons from "../Persons/FlightRecordPersons";
 import { useFlightQuery } from "../../hooks/queries";
+import useCustomFields from "../../hooks/useCustomFields";
+import { applyRouteDistance, isRouteDistanceNeeded, mergeFlightRecord } from "./helpers";
 
 const gridSize = { xs: 12, sm: 12, md: 6, lg: 6, xl: 6 };
 
 export const FlightRecord = () => {
   const { id } = useParams();
   const [flight, setFlight] = useState({ ...FLIGHT_INITIAL_STATE, uuid: id });
+  const baselineRef = useRef(null); // last server copy of the record shown in the form
   const location = useLocation();
 
   const { data, isLoading, isError, error } = useFlightQuery(id, { enabled: id !== "new" });
   useErrorNotification({ isError, error, fallbackMessage: 'Failed to load flight record' });
 
+  const { calculateDistance, getEnroute } = useCustomFields();
+  const { mutate: requestDistance, isError: isDistanceError, error: distanceError } = useMutation({
+    mutationFn: (requested) => calculateDistance(requested),
+    onSuccess: (distance, requested) => {
+      const redraw = Math.random();
+      setFlight((flight) => applyRouteDistance(flight, requested, distance, redraw, getEnroute));
+    },
+  });
+  useErrorNotification({ isError: isDistanceError, error: distanceError, fallbackMessage: 'Failed to calculate distance' });
+
+  // reads the latest form state without making the effect below depend on it
+  const updateRouteDistance = useEffectEvent((baseline, data) => {
+    const merged = mergeFlightRecord(flight, baseline, data);
+    if (isRouteDistanceNeeded(merged, baseline, data, getEnroute)) {
+      requestDistance(merged);
+    }
+  });
+
   useEffect(() => {
+    const baseline = baselineRef.current;
+    baselineRef.current = id === "new" ? null : data ?? null;
+
     if (id === "new") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setFlight({
@@ -34,7 +59,9 @@ export const FlightRecord = () => {
     }
 
     if (data) {
-      setFlight({ ...data, redraw: Math.random() });
+      const redraw = Math.random();
+      setFlight((flight) => ({ ...mergeFlightRecord(flight, baseline, data), redraw }));
+      updateRouteDistance(baseline, data);
     }
   }, [data, id, location.state]);
 
