@@ -1,7 +1,7 @@
 package driver
 
 var (
-	schemaVersion = "107"
+	schemaVersion = "108"
 
 	UUID      = ColumnType{SQLite: "TEXT", MySQL: "VARCHAR(36)"}
 	DateTime  = ColumnType{SQLite: "TEXT", MySQL: "VARCHAR(32)"}
@@ -153,7 +153,7 @@ var customFieldsTable = NewTable("custom_fields", "uuid", UUID,
 		{Name: "stats_function", Type: SmallText, Properties: "NOT NULL"},
 		{Name: "pdf_header", Type: SmallText, Properties: "NOT NULL DEFAULT ''"},
 		{Name: "pdf_category", Type: SmallText, Properties: "NOT NULL DEFAULT ''"},
-	})
+	}).WithRemovedColumns("size_xs", "size_md", "size_lg", "display_order")
 
 var personsTable = NewTable("persons", "uuid", UUID,
 	[]Column{

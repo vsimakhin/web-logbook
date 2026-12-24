@@ -67,6 +67,10 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
+## [Unreleased]
+
+- Fix: Custom fields can be created again on databases upgraded from earlier versions.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.
