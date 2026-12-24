@@ -19,6 +19,7 @@ import { createCustomField, updateCustomField } from '../../../util/http/fields'
 import { useErrorNotification, useSuccessNotification } from '../../../hooks/useAppNotifications';
 import { queryClient } from '../../../util/http/http';
 import useCustomFields from '../../../hooks/useCustomFields';
+import { clearInapplicablePdfCategory, isPdfCategoryApplicable } from './helpers';
 
 const typeOptions = ["text", "autocomplete", "number", "time", "duration", "enroute"];
 const TEXT_AUTOCOMPLETE_OPTIONS = ["text", "autocomplete"];
@@ -83,6 +84,9 @@ export const CustomFieldModal = ({ open, onClose, payload }) => {
   const isTextOrAutocomplete = payload?.type === "text" || payload?.type === "autocomplete";
   const isTypeDisabled = !isNew && !isTextOrAutocomplete;
   const availableTypeOptions = !isNew && isTextOrAutocomplete ? TEXT_AUTOCOMPLETE_OPTIONS : typeOptions;
+  const isPdfCategoryDisabled = !isPdfCategoryApplicable(field.category, customFieldsCategories.defaultCategories);
+  // the typed PDF category stays in the form state, so it is restored if the category is switched back before saving
+  const fieldToSave = clearInapplicablePdfCategory(field, customFieldsCategories.defaultCategories);
 
   const handleChange = useCallback((key, value) => {
     setField(prev => {
@@ -106,7 +110,7 @@ export const CustomFieldModal = ({ open, onClose, payload }) => {
           <CardHeader title={title}
             action={
               <>
-                <SaveButton field={field} onClose={onClose} />
+                <SaveButton field={fieldToSave} onClose={onClose} />
                 <CloseDialogButton onClose={onClose} />
               </>
             }
@@ -151,8 +155,8 @@ export const CustomFieldModal = ({ open, onClose, payload }) => {
               label="PDF Category"
               tooltip="Category header for PDF exports (optional). Disabled if the category is a default category."
               handleChange={handleChange}
-              value={field.pdf_category}
-              disabled={customFieldsCategories.defaultCategories.includes(field.category)}
+              value={fieldToSave.pdf_category}
+              disabled={isPdfCategoryDisabled}
             />
             <Select gsize={{ xs: 12, sm: 6 }}
               id="type"
