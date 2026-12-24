@@ -26,7 +26,19 @@ func (app *application) HandlerApiAPIKeysList(w http.ResponseWriter, r *http.Req
 }
 
 // HandlerApiAPIKeyNew creates a new API key and returns the raw key once in JSONResponse.Data.
+// Keys can only be created while authentication is enabled: with authentication off the API is open
+// to everyone, and a key created then would stay valid after the pilot enables it.
 func (app *application) HandlerApiAPIKeyNew(w http.ResponseWriter, r *http.Request) {
+	isAuthEnabled, err := app.db.IsAuthEnabled()
+	if err != nil {
+		app.handleError(w, err)
+		return
+	}
+	if !isAuthEnabled {
+		app.writeErrorResponse(w, http.StatusForbidden, "Enable authentication before creating API keys")
+		return
+	}
+
 	var req struct {
 		Name  string `json:"name"`
 		Scope string `json:"scope"`

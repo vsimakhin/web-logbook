@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -191,4 +192,109 @@ func TestAPIKeyHandlersWithJWT(t *testing.T) {
 
 	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &keys))
 	assert.Empty(t, keys)
+}
+
+// apiKeyRequest sends a request to the key management routes; an empty token sends no Authorization header.
+func apiKeyRequest(app *application, method, path, body, token string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	rr := httptest.NewRecorder()
+	app.routes().ServeHTTP(rr, req)
+	return rr
+}
+
+func TestAPIKeyManagementByAuthState(t *testing.T) {
+	cases := []struct {
+		name         string
+		authEnabled  bool
+		body         string
+		createStatus int
+		message      string
+	}{
+		{"auth on creates a key", true, `{"name":"New"}`, http.StatusOK, "API key created"},
+		{"auth off refuses a key", false, `{"name":"New"}`, http.StatusForbidden, "Enable authentication before creating API keys"},
+		{"auth off is checked before the body", false, `not json`, http.StatusForbidden, "Enable authentication before creating API keys"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			app := newTestAppWithAuth(t)
+
+			token := ""
+			if tc.authEnabled {
+				var err error
+				token, err = app.createToken("pilot")
+				require.NoError(t, err)
+				require.NoError(t, app.db.AddToken(token, "pilot"))
+			} else {
+				settings, err := app.db.GetSettings()
+				require.NoError(t, err)
+				settings.AuthEnabled = false
+				require.NoError(t, app.db.UpdateSettings(settings))
+			}
+
+			// a key that was created earlier
+			_, keyPrefix, keyHash, err := models.GenerateAPIKey()
+			require.NoError(t, err)
+			require.NoError(t, app.db.InsertAPIKey(models.APIKey{
+				UUID:      "existing-uuid",
+				Name:      "Existing",
+				KeyPrefix: keyPrefix,
+				Scope:     models.APIKeyScopeReadWrite,
+				CreatedAt: "2026-12-23 12:00:00",
+			}, keyHash))
+
+			// Create key
+			rr := apiKeyRequest(app, http.MethodPost, "/api/auth/api-keys", tc.body, token)
+			require.Equal(t, tc.createStatus, rr.Code)
+
+			created := tc.createStatus == http.StatusOK
+			var resp models.JSONResponse
+			require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+			assert.Equal(t, created, resp.OK)
+			assert.Equal(t, tc.message, resp.Message)
+
+			// List keys: the existing key stays, a refused one is not stored
+			rr = apiKeyRequest(app, http.MethodGet, "/api/auth/api-keys", "", token)
+			require.Equal(t, http.StatusOK, rr.Code)
+
+			var keys []models.APIKey
+			require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &keys))
+			names := make([]string, 0, len(keys))
+			for _, key := range keys {
+				names = append(names, key.Name)
+			}
+			if created {
+				assert.ElementsMatch(t, []string{"Existing", "New"}, names)
+			} else {
+				assert.Equal(t, []string{"Existing"}, names)
+			}
+
+			// Revoke the existing key
+			rr = apiKeyRequest(app, http.MethodDelete, "/api/auth/api-keys/existing-uuid", "", token)
+			require.Equal(t, http.StatusOK, rr.Code)
+
+			remaining, err := app.db.GetAPIKeys()
+			require.NoError(t, err)
+			assert.Len(t, remaining, len(keys)-1)
+		})
+	}
+}
+
+func TestAPIKeyNewAuthCheckError(t *testing.T) {
+	app := newTestAppWithAuth(t)
+	require.NoError(t, app.db.DB.Close())
+
+	// call the handler directly, Auth would already stop on the same error
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/api-keys", strings.NewReader(`{"name":"New"}`))
+	rr := httptest.NewRecorder()
+	app.HandlerApiAPIKeyNew(rr, req)
+
+	assert.Equal(t, http.StatusInternalServerError, rr.Code)
+	// a single JSON document: nothing is written after the error
+	var resp models.JSONResponse
+	require.NoError(t, json.Unmarshal(rr.Body.Bytes(), &resp))
+	assert.False(t, resp.OK)
 }

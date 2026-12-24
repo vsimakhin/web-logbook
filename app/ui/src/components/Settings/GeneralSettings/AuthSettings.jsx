@@ -61,7 +61,7 @@ export const AuthSettings = ({ settings, handleChange }) => {
           disabled={!settings.auth_enabled}
         />
       </Grid>
-      <APIKeysSection authEnabled={settings?.auth_enabled ?? false} />
+      <APIKeysSection />
     </>
   );
 };

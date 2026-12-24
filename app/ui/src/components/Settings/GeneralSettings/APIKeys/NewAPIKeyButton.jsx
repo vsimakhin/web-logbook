@@ -8,7 +8,7 @@ import Tooltip from '@mui/material/Tooltip';
 import CreateAPIKeyModal from './CreateAPIKeyModal';
 import useDialogs from '../../../../hooks/useDialogs/useDialogs';
 
-export const NewAPIKeyButton = () => {
+export const NewAPIKeyButton = ({ authEnabled }) => {
   const dialogs = useDialogs();
 
   const handleClick = useCallback(async () => {
@@ -16,10 +16,12 @@ export const NewAPIKeyButton = () => {
   }, [dialogs]);
 
   return (
-    <Tooltip title="New API Key">
-      <IconButton onClick={handleClick}>
-        <AddBoxOutlinedIcon />
-      </IconButton>
+    <Tooltip title={authEnabled ? "New API Key" : "Enable authentication and save the settings first"}>
+      <span>
+        <IconButton onClick={handleClick} disabled={!authEnabled} aria-label="New API Key">
+          <AddBoxOutlinedIcon />
+        </IconButton>
+      </span>
     </Tooltip >
   );
 };
