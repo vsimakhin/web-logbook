@@ -67,6 +67,10 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
+## [Unreleased]
+
+- Fix: A changed aircraft type is kept even if the registration was logged under several types.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.
