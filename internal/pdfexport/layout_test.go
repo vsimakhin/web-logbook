@@ -2,6 +2,12 @@ package pdfexport
 
 import (
 	"bytes"
+	"compress/zlib"
+	"fmt"
+	"io"
+	"regexp"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/vsimakhin/web-logbook/internal/models"
@@ -173,6 +179,102 @@ func TestExportA5Smoke(t *testing.T) {
 
 	if !bytes.HasPrefix(buf.Bytes(), []byte("%PDF")) {
 		t.Errorf("Export output does not have PDF header")
+	}
+}
+
+// a5PageBreaksOutline returns the printed pages of an exported A5 pdf in order: "title" for a title page,
+// "A<n>" for the left page with the printed page number n and "B" for any other page
+func a5PageBreaksOutline(t *testing.T, pdf []byte) string {
+	t.Helper()
+
+	pageStream := regexp.MustCompile(`(?s)/Type /Page\n.*?\nstream\n`)
+	pageNumber := regexp.MustCompile(`\(page (\d+)\)`)
+
+	var pages []string
+	for _, loc := range pageStream.FindAllIndex(pdf, -1) {
+		r, err := zlib.NewReader(bytes.NewReader(pdf[loc[1]:]))
+		if err != nil {
+			t.Fatalf("cannot open the page content: %v", err)
+		}
+		page, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatalf("cannot read the page content: %v", err)
+		}
+		// the text is stored as UTF-16BE, drop the zero bytes to get plain ASCII
+		page = bytes.ReplaceAll(page, []byte{0}, nil)
+
+		if bytes.Contains(page, []byte("("+Title+")")) {
+			pages = append(pages, "title")
+		} else if m := pageNumber.FindSubmatch(page); m != nil {
+			pages = append(pages, "A"+string(m[1]))
+		} else {
+			pages = append(pages, "B")
+		}
+	}
+
+	return strings.Join(pages, " ")
+}
+
+func TestExportA5PageBreaks(t *testing.T) {
+	// 2 rows per spread, records are numbered from the oldest one
+	tests := []struct {
+		name       string
+		records    int
+		newPDFPage []int // records with the forced new page
+		pageBreaks string
+		want       string
+	}{
+		{"no records", 0, nil, "1", "title"},
+		{"no page breaks", 4, nil, "", "title A1 B A2 B"},
+		{"break on the last page, full spread", 4, nil, "2", "title A1 B A2 B"},
+		{"break on the last page, partly filled spread", 3, nil, "2", "title A1 B A2 B"},
+		{"break on the only page", 1, nil, "1", "title A1 B"},
+		{"break in the middle", 7, nil, "2", "title A1 B A2 B title A1 B A2 B"},
+		{"consecutive breaks", 6, nil, "1,1", "title A1 B title A1 B title A1 B"},
+		{"consecutive breaks, the second on the last page", 4, nil, "1,1", "title A1 B title A1 B"},
+		{"break with a forced page", 3, []int{2}, "1", "title A1 B title A1 B"},
+		{"break on the last page after a forced page", 2, []int{2}, "2", "title A1 B A2 B"},
+		{"forced page at the start of a spread", 3, []int{1, 3}, "1", "title A1 B title A1 B"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			exp, err := NewPDFExporter(PDFA5, "Pilot", "LIC-123", "Address", "Sig", "", models.ExportPDF{
+				LogbookRows: 2,
+				Fill:        2,
+				LeftMarginA: 10,
+				LeftMarginB: 10,
+				TopMargin:   10,
+				BodyRow:     5,
+				FooterRow:   5,
+				PageBreaks:  tt.pageBreaks,
+				TableProfile: models.Profile{
+					TableColumns: []string{"date", "PAGE_DIVIDER", "remarks"},
+				},
+			}, models.FlightRecord{})
+			if err != nil {
+				t.Fatalf("NewPDFExporter failed: %v", err)
+			}
+
+			// the export expects the newest record first
+			var records []models.FlightRecord
+			for n := tt.records; n >= 1; n-- {
+				records = append(records, models.FlightRecord{
+					UUID:       fmt.Sprintf("test-%d", n),
+					Date:       "2026-01-01",
+					NewPDFPage: slices.Contains(tt.newPDFPage, n),
+				})
+			}
+
+			var buf bytes.Buffer
+			if err := exp.ExportA5(records, &buf); err != nil {
+				t.Fatalf("ExportA5 failed: %v", err)
+			}
+
+			if got := a5PageBreaksOutline(t, buf.Bytes()); got != tt.want {
+				t.Errorf("printed pages = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

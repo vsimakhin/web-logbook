@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: low
 created: 2026-12-24
 version: 5.1.0
@@ -84,6 +84,23 @@ Complexity: low. Risk: low.
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #624. There is no separate task file.
+
+**Changes**
+
+- The page break is checked when the next spread is opened, not when the current one is closed. A title page is printed only if another record follows.
+- Page numbers, totals, forced new pages and the A4 export are unchanged.
+
+**Files**
+
+- `internal/pdfexport/pdfexport_a5.go`
+- `internal/pdfexport/layout_test.go`
+
+**Verification**
+
+- New table test with 11 cases. It reads the exported PDF and compares the whole sequence of title pages and page numbers
+- Not verified: Visual check of an exported file
+
+**Changelog**
+
+- `- Fix: The A5 PDF export no longer ends with an unnecessary title page when the last page matches a page break.`

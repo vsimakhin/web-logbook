@@ -67,6 +67,10 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
+## [Unreleased]
+
+- Fix: The A5 PDF export no longer ends with an unnecessary title page when the last page matches a page break.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.

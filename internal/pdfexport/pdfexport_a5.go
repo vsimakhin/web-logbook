@@ -44,8 +44,6 @@ func (p *PDFExporter) closeSpread(spread []models.FlightRecord) {
 		p.customTotalPage[uuid] = 0
 	}
 
-	p.checkPageBreaks()
-	p.pageCounter++
 	p.rowCounter = 0
 }
 
@@ -79,6 +77,13 @@ func (p *PDFExporter) ExportA5(flightRecords []models.FlightRecord, w io.Writer)
 
 		// first record of a spread: start page A
 		if len(spread) == 0 {
+			// a previous spread exists: only now it's known that more records follow it,
+			// so check for the page breaks to separate logbooks
+			if i < len(flightRecords)-1 {
+				p.checkPageBreaks()
+				p.pageCounter++
+			}
+
 			p.pdf.AddPage()
 			p.printA5LogbookHeaderA()
 		}
