@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: medium
 created: 2026-12-24
 version: 5.1.0
@@ -95,6 +95,30 @@ Complexity: medium. Risk: low.
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #620. There is no separate task file.
+
+**Changes**
+
+- `GET /api/airport/visited-list` returns `[]` instead of `null` when nothing matches, and the page also accepts `null`.
+- The list includes the airports from `enroute` custom fields, split by the same rules as in the UI. They are parsed in Go, so the SQL is the same for SQLite and MySQL.
+- Saving, deleting and bulk-editing flights refresh the list.
+
+**Files**
+
+- `internal/models/airports.go`
+- `internal/models/airports_test.go`
+- `app/ui/src/components/Map/SummaryFlightMap.jsx`
+- `app/ui/src/components/FlightRecord/MenuButtons/SaveFlightRecordButton.jsx`
+- `app/ui/src/components/FlightRecord/MenuButtons/DeleteFlightRecordButton.jsx`
+- `app/ui/src/components/Logbook/BulkEditButtons.jsx`
+
+**Verification**
+
+- New `internal/models/airports_test.go`: empty logbook, ICAO and IATA, every separator, duplicates, invalid custom-field JSON, custom airports
+- Smoke test with the built binary: `[]` on an empty database, and all four airports for a flight with two enroute stops
+- Not verified: MySQL
+- Not verified: Manual check in a browser
+
+**Changelog**
+
+- `- Fix: The map opens with an empty logbook, and its country counter includes enroute airports and new flights.`

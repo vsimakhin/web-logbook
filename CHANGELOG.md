@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix: The map opens with an empty logbook, and its country counter includes enroute airports and new flights.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.

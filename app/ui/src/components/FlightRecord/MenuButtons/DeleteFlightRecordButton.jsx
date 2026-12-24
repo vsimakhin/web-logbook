@@ -21,6 +21,7 @@ export const DeleteFlightRecordButton = ({ uuid, handleCloseMenu }) => {
       handleCloseMenu();
       await queryClient.invalidateQueries({ queryKey: ['logbook'] });
       await queryClient.invalidateQueries({ queryKey: ['aircrafts'] });
+      await queryClient.invalidateQueries({ queryKey: ['airports', 'visited'] });
 
       navigate('/logbook');
     }

@@ -30,7 +30,7 @@ export const SummaryFlightMap = () => {
   const { data: airports, isLoading: airportsLoading } = useQuery({
     queryKey: ['airports', 'visited'],
     queryFn: async ({ signal }) => {
-      const list = await fetchVisitedAirports({ signal });
+      const list = await fetchVisitedAirports({ signal }) ?? [];
       // Seed the single-airport cache so getAirportData never refetches these
       list.forEach(a => {
         queryClient.setQueryData(['airports', a.icao], a);

@@ -44,6 +44,7 @@ export const SaveFlightRecordButton = ({ flight, handleChange }) => {
         queryClient.invalidateQueries({ queryKey: ["currency"] }),
         queryClient.invalidateQueries({ queryKey: ["aircrafts"] }),
         queryClient.invalidateQueries({ queryKey: ["models-categories"] }),
+        queryClient.invalidateQueries({ queryKey: ["airports", "visited"] }),
       ]);
     },
   });
