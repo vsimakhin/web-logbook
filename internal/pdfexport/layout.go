@@ -128,35 +128,38 @@ var standardOrder = []string{
 	"remarks",
 }
 
+// standardCategoryKey returns the ColumnsHeader key (json tag) for a built-in name of a standard category,
+// or an empty string. The name must be lowercase and trimmed.
+func standardCategoryKey(name string) string {
+	switch name {
+	case "departure", "arrival", "aircraft", "landings":
+		return name
+	case "spt", "single pilot", "single pilot time":
+		return "spt"
+	case "mcc", "multi pilot time":
+		return "mcc"
+	case "total", "total time":
+		return "total"
+	case "oct", "operational condition time":
+		return "oct"
+	case "pft", "pilot function time":
+		return "pft"
+	case "fstd", "fstd session":
+		return "fstd"
+	case "remarks", "remarks and endorsements":
+		return "remarks"
+	}
+	return ""
+}
+
 func matchStandardCategory(cat string, headers map[string]string) string {
 	clean := strings.ToLower(strings.TrimSpace(cat))
 	if clean == "" || clean == "custom" {
 		return cat
 	}
 
-	switch clean {
-	case "departure":
-		return headers["departure"]
-	case "arrival":
-		return headers["arrival"]
-	case "aircraft":
-		return headers["aircraft"]
-	case "spt", "single pilot", "single pilot time":
-		return headers["spt"]
-	case "mcc", "multi pilot time":
-		return headers["mcc"]
-	case "total", "total time":
-		return headers["total"]
-	case "landings":
-		return headers["landings"]
-	case "oct", "operational condition time":
-		return headers["oct"]
-	case "pft", "pilot function time":
-		return headers["pft"]
-	case "fstd", "fstd session":
-		return headers["fstd"]
-	case "remarks", "remarks and endorsements":
-		return headers["remarks"]
+	if key := standardCategoryKey(clean); key != "" {
+		return headers[key]
 	}
 
 	for key, hVal := range headers {
@@ -166,6 +169,42 @@ func matchStandardCategory(cat string, headers map[string]string) string {
 	}
 
 	return cat
+}
+
+// customFieldCategory returns the PDF header of the standard category the custom field category belongs to,
+// or the category itself. Standard categories can be renamed in the logbook headers.
+// The rules and their order mirror PDFPageLayout.jsx (matchCategoryKey).
+func (p *PDFExporter) customFieldCategory(cat string, headers map[string]string) string {
+	clean := strings.ToLower(strings.TrimSpace(cat))
+	builtInKey := standardCategoryKey(clean)
+
+	h := p.LogbookHeaders
+	for _, c := range []struct{ key, name string }{
+		{"departure", h.Departure},
+		{"arrival", h.Arrival},
+		{"aircraft", h.Aircraft},
+		{"spt", h.SPT},
+		{"mcc", h.MCC},
+		{"total", h.Total},
+		{"landings", h.Landings},
+		{"oct", h.OCT},
+		{"pft", h.PFT},
+		{"fstd", h.FSTD},
+		{"remarks", h.Remarks},
+	} {
+		if c.key == builtInKey {
+			break
+		}
+		name := strings.ToLower(strings.TrimSpace(c.name))
+		if name != "" && name == clean {
+			if headers[c.key] == "" {
+				return cat
+			}
+			return headers[c.key]
+		}
+	}
+
+	return matchStandardCategory(cat, headers)
 }
 
 // isTakeoffCategory returns true if the category matches Takeoff variants (case-insensitive, ignoring hyphens/spaces).
@@ -315,7 +354,7 @@ func (p *PDFExporter) buildLayout() {
 			if cat == "" {
 				cat = cf.Category
 			}
-			c.Category = matchStandardCategory(cat, headers)
+			c.Category = p.customFieldCategory(cat, headers)
 			c.align = "C"
 
 			switch cfType {

@@ -116,6 +116,9 @@ type PDFExporter struct {
 
 	CustomFields []models.CustomField
 
+	// renamed logbook headers, empty if the custom names are disabled
+	LogbookHeaders models.ColumnsHeader
+
 	layout    []pdfColumn
 	rowCustom map[string]string
 

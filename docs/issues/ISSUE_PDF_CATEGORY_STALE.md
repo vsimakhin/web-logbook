@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: low
 created: 2026-12-24
 version: 5.1.0
@@ -85,6 +85,30 @@ Complexity: low. Risk: low.
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #625. There is no separate task file.
+
+**Changes**
+
+- While the category is a standard one, the PDF category is shown empty and saved as empty. The typed text comes back if the category is switched back before saving.
+- The PDF export now knows renamed standard categories, for example "Landings" renamed to "LDG", and groups such fields as the layout editor does. Without this, clearing the PDF category would have moved them into a separate group.
+
+**Files**
+
+- `app/ui/src/components/Settings/CustomFields/CustomFieldModal.jsx`
+- `app/ui/src/components/Settings/CustomFields/helpers.jsx`
+- `app/ui/src/components/Settings/CustomFields/helpers.test.jsx`
+- `internal/pdfexport/layout.go`
+- `internal/pdfexport/pdfexport.go`
+- `internal/pdfexport/category_test.go`
+- `app/handlers_export.go`
+
+**Verification**
+
+- New Vitest cases for the category rule
+- New Go tests for renamed, padded and user-defined categories
+- Not verified: Manual check in a browser with a real PDF
+
+**Changelog**
+
+- `- Fix: The PDF category of a custom field is cleared when the field moves to a standard category. To correct an existing field, open it and save it again.`
+- `- Fix: Custom fields in a renamed standard category are grouped under that category in the PDF export.`

@@ -67,6 +67,11 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
+## [Unreleased]
+
+- Fix: The PDF category of a custom field is cleared when the field moves to a standard category. To correct an existing field, open it and save it again.
+- Fix: Custom fields in a renamed standard category are grouped under that category in the PDF export.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.

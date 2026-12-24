@@ -159,6 +159,10 @@ func (app *application) HandlerApiExportLogbook(w http.ResponseWriter, r *http.R
 			return
 		}
 
+		if settings.EnableCustomNames {
+			pdfExporter.LogbookHeaders = settings.StandardFieldsHeaders
+		}
+
 		exportFunc = func() error {
 			if format == exportA4 {
 				return pdfExporter.ExportA4(flightRecords, w)
