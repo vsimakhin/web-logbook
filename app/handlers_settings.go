@@ -2,6 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -197,32 +200,103 @@ func (app *application) HandlerApiSettingsProfile(w http.ResponseWriter, r *http
 	app.writeOkResponse(w, "Profile settings updated")
 }
 
+// replaceSetting returns a setter which decodes a raw JSON value and stores it in target.
+// The value is decoded into a new variable, so nothing of the old value (e.g. map entries) survives
+func replaceSetting[T any](target *T) func(json.RawMessage) error {
+	return func(raw json.RawMessage) error {
+		var value T
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return errors.New("wrong value type")
+		}
+
+		*target = value
+		return nil
+	}
+}
+
+// replaceExportSetting is replaceSetting for the PDF export blocks, it refuses
+// the values which make the PDF export fail
+func replaceExportSetting(target *models.ExportPDF) func(json.RawMessage) error {
+	return func(raw json.RawMessage) error {
+		var value models.ExportPDF
+		if err := replaceSetting(&value)(raw); err != nil {
+			return err
+		}
+		if value.LogbookRows < 1 || value.Fill < 1 {
+			return errors.New("logbook_rows and fill must be 1 or more")
+		}
+
+		*target = value
+		return nil
+	}
+}
+
+// applyUserProfile returns the settings updated with the shareable settings from the uploaded profile.
+// Settings which are missing in the profile (or null) are not changed, all other keys are ignored
+func applyUserProfile(settings models.Settings, data []byte) (models.Settings, error) {
+	var profile map[string]json.RawMessage
+	if err := json.Unmarshal(data, &profile); err != nil || profile == nil {
+		return settings, errors.New("the file is not a user profile, a JSON object is expected")
+	}
+
+	shareable := []struct {
+		key string
+		set func(json.RawMessage) error
+	}{
+		{"signature_text", replaceSetting(&settings.SignatureText)},
+		{"export_a4", replaceExportSetting(&settings.ExportA4)},
+		{"export_a5", replaceExportSetting(&settings.ExportA5)},
+		{"logbook_pagination", replaceSetting(&settings.LogbookPagination)},
+		{"logbook_totals_view", replaceSetting(&settings.LogbookTotalsView)},
+		{"time_fields_auto_format", replaceSetting(&settings.TimeFieldsAutoFormat)},
+		{"date_fields_format", replaceSetting(&settings.DateFieldsFormat)},
+		{"enable_custom_names", replaceSetting(&settings.EnableCustomNames)},
+		{"standard_fields_headers", replaceSetting(&settings.StandardFieldsHeaders)},
+		{"licenses_expiration", replaceSetting(&settings.LicensesExpiration)},
+		{"logbook_profile", replaceSetting(&settings.LogbookProfile)},
+		{"self_pic_label", replaceSetting(&settings.SelfPICLabel)},
+	}
+
+	found := false
+	for _, s := range shareable {
+		raw, ok := profile[s.key]
+		if !ok || string(raw) == "null" {
+			continue
+		}
+
+		if err := s.set(raw); err != nil {
+			return settings, fmt.Errorf("invalid setting %s in the user profile: %w", s.key, err)
+		}
+		found = true
+	}
+
+	if !found {
+		return settings, errors.New("the file is not a user profile, no known settings found")
+	}
+
+	return settings, nil
+}
+
+// HandlerApiUpdateUserProfile updates the settings with the uploaded user profile
 func (app *application) HandlerApiUpdateUserProfile(w http.ResponseWriter, r *http.Request) {
-	settings, err := app.db.GetSettings()
+	oldsettings, err := app.db.GetSettings()
 	if err != nil {
 		app.handleError(w, err)
 		return
 	}
 
-	var profile models.Settings
-	err = json.NewDecoder(r.Body).Decode(&profile)
+	data, err := io.ReadAll(r.Body)
 	if err != nil {
 		app.handleError(w, err)
 		return
 	}
 
-	settings.SignatureText = profile.SignatureText
-	settings.ExportA4 = profile.ExportA4
-	settings.ExportA5 = profile.ExportA5
-	settings.LogbookPagination = profile.LogbookPagination
-	settings.LogbookTotalsView = profile.LogbookTotalsView
-	settings.TimeFieldsAutoFormat = profile.TimeFieldsAutoFormat
-	settings.DateFieldsFormat = profile.DateFieldsFormat
-	settings.EnableCustomNames = profile.EnableCustomNames
-	settings.StandardFieldsHeaders = profile.StandardFieldsHeaders
-	settings.LicensesExpiration = profile.LicensesExpiration
-	settings.LogbookProfile = profile.LogbookProfile
-	settings.SelfPICLabel = profile.SelfPICLabel
+	// nothing is stored if any part of the profile is invalid
+	settings, err := applyUserProfile(oldsettings, data)
+	if err != nil {
+		app.writeErrorResponse(w, http.StatusBadRequest, err.Error())
+		return
+	}
 
 	err = app.db.UpdateSettings(settings)
 	if err != nil {
