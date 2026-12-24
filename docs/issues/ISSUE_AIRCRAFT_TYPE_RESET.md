@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: medium
 created: 2026-12-24
 version: 5.1.0
@@ -91,6 +91,23 @@ Complexity: low. Risk: low.
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #626. There is no separate task file.
+
+**Changes**
+
+- The synchronization replaces the stored type only if no flight of that registration uses it any more. The replacement rule itself is unchanged.
+
+**Files**
+
+- `internal/models/aircrafts.go`
+- `internal/models/aircrafts_test.go`
+
+**Verification**
+
+- New `internal/models/aircrafts_test.go`: several types, a repeated synchronization, all flights changed in the logbook, a single type
+- Smoke test with the built binary: flights as `A20N` and `B738`, type changed to `C172`, and the list shows `C172`
+- Not verified: MySQL. The new condition has the same form as the existing ones, but it was only checked by reading
+
+**Changelog**
+
+- `- Fix: A changed aircraft type is kept even if the registration was logged under several types.`

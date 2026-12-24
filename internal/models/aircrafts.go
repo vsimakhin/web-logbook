@@ -42,7 +42,9 @@ func (m *DBModel) GenerateAircraftTable() (err error) {
 		return err
 	}
 
-	// update aircraft types if they were modified
+	// update aircraft types if they were modified, but keep a type which is still
+	// used by at least one flight of this registration. If none of its flights has
+	// a type, MIN is NULL, the first condition is not true and the type stays as is
 	query = `UPDATE aircrafts
 		SET aircraft_model = (
 			SELECT MIN(lv.aircraft_model)
@@ -59,6 +61,13 @@ func (m *DBModel) GenerateAircraftTable() (err error) {
 				AND lv.reg_name IS NOT NULL
 				AND lv.reg_name <> ''
 				AND lv.reg_name = aircrafts.reg_name
+		)
+		AND NOT EXISTS (
+			SELECT 1
+			FROM logbook_view lv
+			WHERE lv.aircraft_model <> ''
+				AND lv.reg_name = aircrafts.reg_name
+				AND lv.aircraft_model = aircrafts.aircraft_model
 		);`
 	_, err = tx.ExecContext(ctx, query)
 	if err != nil {
