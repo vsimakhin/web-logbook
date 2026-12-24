@@ -3,6 +3,7 @@ package models
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -11,6 +12,10 @@ import (
 )
 
 var airportCache sync.Map
+
+// enrouteSeparator must split like getEnroute in app/ui/src/hooks/useCustomFields.jsx.
+// \v, \p{Z} and U+FEFF are whitespace (\s) in JavaScript, but not in Go
+var enrouteSeparator = regexp.MustCompile(`[,;\s\v\p{Z}\x{FEFF}-]+`)
 
 // GetAirportByID return airport record by ID (ICAO or IATA)
 func (m *DBModel) GetAirportByID(id string) (airport Airport, err error) {
@@ -130,22 +135,108 @@ func (m *DBModel) GetAllAirports() (airports []Airport, err error) {
 	return m.fetchAirports(query)
 }
 
-// GetAllAirports returns all airports
-func (m *DBModel) GetVisitedAirports() (airports []Airport, err error) {
-	query := `WITH visited AS (
-		SELECT departure_place AS place FROM logbook WHERE departure_place <> ''
+// fetchStrings is a helper function to fetch the values of a query with a single text column
+func (m *DBModel) fetchStrings(query string) (values []string, err error) {
+	ctx, cancel := m.ContextWithDefaultTimeout()
+	defer cancel()
+
+	rows, err := m.DB.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var value string
+		if err = rows.Scan(&value); err != nil {
+			return values, err
+		}
+		values = append(values, value)
+	}
+	if err = rows.Err(); err != nil {
+		return values, err
+	}
+
+	return values, nil
+}
+
+// parseEnroute splits the value of an enroute custom field into upper case airport codes
+func parseEnroute(value string) (codes []string) {
+	for _, code := range enrouteSeparator.Split(value, -1) {
+		if code != "" {
+			codes = append(codes, strings.ToUpper(code))
+		}
+	}
+	return codes
+}
+
+// getVisitedPlaces returns the departure, arrival and enroute codes used in the logbook
+func (m *DBModel) getVisitedPlaces() (map[string]bool, error) {
+	places := make(map[string]bool)
+
+	codes, err := m.fetchStrings(`SELECT departure_place FROM logbook WHERE departure_place <> ''
 		UNION
-		SELECT arrival_place FROM logbook WHERE arrival_place <> ''
-	)
-	SELECT a.icao, a.iata, a.name, a.city, a.country, a.elevation, a.lat, a.lon
-	FROM airports_view a
-	JOIN visited v ON v.place = a.icao
-	UNION
-	SELECT a.icao, a.iata, a.name, a.city, a.country, a.elevation, a.lat, a.lon
-	FROM airports_view a
-	JOIN visited v ON v.place = a.iata
-	`
-	return m.fetchAirports(query)
+		SELECT arrival_place FROM logbook WHERE arrival_place <> ''`)
+	if err != nil {
+		return nil, err
+	}
+	for _, code := range codes {
+		places[code] = true
+	}
+
+	enrouteFields, err := m.fetchStrings("SELECT uuid FROM custom_fields WHERE type = 'enroute'")
+	if err != nil {
+		return nil, err
+	}
+	if len(enrouteFields) == 0 {
+		return places, nil
+	}
+
+	// the values are parsed here, because SQLite and MySQL have different JSON functions
+	records, err := m.fetchStrings("SELECT custom_fields FROM logbook WHERE custom_fields <> ''")
+	if err != nil {
+		return nil, err
+	}
+	for _, record := range records {
+		var values map[string]any
+		if err := json.Unmarshal([]byte(record), &values); err != nil {
+			// the UI also treats invalid custom fields as empty
+			continue
+		}
+		for _, field := range enrouteFields {
+			value, _ := values[field].(string)
+			for _, code := range parseEnroute(value) {
+				places[code] = true
+			}
+		}
+	}
+
+	return places, nil
+}
+
+// GetVisitedAirports returns the airports used in the logbook as departure, arrival or enroute.
+// The result is never nil, so it is always sent as a JSON array
+func (m *DBModel) GetVisitedAirports() (airports []Airport, err error) {
+	airports = []Airport{}
+
+	places, err := m.getVisitedPlaces()
+	if err != nil || len(places) == 0 {
+		return airports, err
+	}
+
+	// filter the full list to keep its order: if several airports share a code,
+	// the map must pick the same one as the dashboard
+	allAirports, err := m.GetAllAirports()
+	if err != nil {
+		return airports, err
+	}
+	for _, airport := range allAirports {
+		if places[airport.ICAO] || places[airport.IATA] {
+			airports = append(airports, airport)
+		}
+	}
+
+	return airports, nil
 }
 
 // GetStandardAirports returns a list of Standard Airports

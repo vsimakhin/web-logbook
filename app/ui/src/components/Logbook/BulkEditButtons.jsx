@@ -50,6 +50,7 @@ export const BulkEditButtons = ({ isBulkEdit, setIsBulkEdit, setUpdatedRows, upd
       queryClient.invalidateQueries({ queryKey: ["currency"] }),
       queryClient.invalidateQueries({ queryKey: ["aircrafts"] }),
       queryClient.invalidateQueries({ queryKey: ["models-categories"] }),
+      queryClient.invalidateQueries({ queryKey: ["airports", "visited"] }),
     ]);
 
     setIsUpdating(false);
