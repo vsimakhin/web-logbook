@@ -79,6 +79,13 @@ func validateDB(db *sql.DB, engine string) error {
 			}
 		}
 
+		// drop deprecated columns after views are recreated
+		for _, table := range tables {
+			if err := table.dropRemovedColumns(db, engine); err != nil {
+				return err
+			}
+		}
+
 		// check settings table it's not empty
 		err := checkSettingsTable(db)
 		if err != nil {

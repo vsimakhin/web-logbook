@@ -19,6 +19,7 @@ const (
 	createView  = iota
 	checkIndex  = iota
 	createIndex = iota
+	dropColumn  = iota
 )
 
 // queries is a map that stores the SQL queries for different database types.
@@ -34,6 +35,7 @@ var queries = map[string]map[int]string{
 		createView:  "CREATE VIEW %s AS %s",
 		checkIndex:  "PRAGMA index_list(%s)",
 		createIndex: "CREATE INDEX %s ON %s (%s)",
+		dropColumn:  "ALTER TABLE %s DROP COLUMN %s",
 	},
 	MySQL: {
 		checkTable:  "SELECT * FROM %s WHERE 1=2",
@@ -44,6 +46,7 @@ var queries = map[string]map[int]string{
 		createView:  "CREATE VIEW %s AS %s",
 		checkIndex:  "SELECT index_name FROM information_schema.statistics WHERE table_name = '%s'",
 		createIndex: "CREATE INDEX %s ON %s (%s)",
+		dropColumn:  "ALTER TABLE %s DROP COLUMN %s",
 	},
 }
 
@@ -62,6 +65,7 @@ type Table struct {
 	PrimaryKeyName string     // Name of the primary key column.
 	PrimaryKeyType ColumnType // Type of the primary key column.
 	Columns        []Column   // List of columns in the table.
+	RemovedColumns []string   // Deprecated columns to drop if they still exist.
 }
 
 // View represents a database view.
@@ -87,6 +91,12 @@ func NewTable(name string, primaryKeyName string, primaryKeyType ColumnType, col
 		PrimaryKeyType: primaryKeyType,
 		Columns:        columns,
 	}
+}
+
+// WithRemovedColumns registers deprecated column names to drop during schema reconciliation.
+func (t *Table) WithRemovedColumns(columns ...string) *Table {
+	t.RemovedColumns = append(t.RemovedColumns, columns...)
+	return t
 }
 
 // initTable initializes the table by checking if it exists and creating it if necessary.
@@ -130,15 +140,12 @@ func (t *Table) createTable(ctx context.Context, db *sql.DB, engine string) erro
 	return nil
 }
 
-// ensureColumnsExist ensures that all columns defined in the Table struct exist in the database table.
-// It queries the database to retrieve the existing columns and compares them with the columns defined in the Table struct.
-// If a column is missing, it adds the column to the table using an ALTER TABLE query.
-// If the column has an index, it also ensures that the index exists in the database.
-func (t *Table) ensureColumnsExist(ctx context.Context, db *sql.DB, engine string) error {
+// getExistingColumns returns the set of column names currently present on the table.
+func (t *Table) getExistingColumns(ctx context.Context, db *sql.DB, engine string) (map[string]bool, error) {
 	query := fmt.Sprintf(queries[engine][getColumns], t.Name)
 	rows, err := db.QueryContext(ctx, query)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -156,11 +163,24 @@ func (t *Table) ensureColumnsExist(ctx context.Context, db *sql.DB, engine strin
 			err = rows.Scan(&columnName, &str, &str, &str, &strp, &str)
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
 		existingColumns[columnName] = true
 	}
 	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return existingColumns, nil
+}
+
+// ensureColumnsExist ensures that all columns defined in the Table struct exist in the database table.
+// It queries the database to retrieve the existing columns and compares them with the columns defined in the Table struct.
+// If a column is missing, it adds the column to the table using an ALTER TABLE query.
+// If the column has an index, it also ensures that the index exists in the database.
+func (t *Table) ensureColumnsExist(ctx context.Context, db *sql.DB, engine string) error {
+	existingColumns, err := t.getExistingColumns(ctx, db, engine)
+	if err != nil {
 		return err
 	}
 
@@ -177,6 +197,34 @@ func (t *Table) ensureColumnsExist(ctx context.Context, db *sql.DB, engine strin
 			if err != nil {
 				return err
 			}
+		}
+	}
+
+	return nil
+}
+
+// dropRemovedColumns drops any columns listed in RemovedColumns that still exist on the table.
+func (t *Table) dropRemovedColumns(db *sql.DB, engine string) error {
+	if len(t.RemovedColumns) == 0 {
+		return nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Second)
+	defer cancel()
+
+	existingColumns, err := t.getExistingColumns(ctx, db, engine)
+	if err != nil {
+		return err
+	}
+
+	for _, col := range t.RemovedColumns {
+		if col == t.PrimaryKeyName || !existingColumns[col] {
+			continue
+		}
+
+		dropQuery := fmt.Sprintf(queries[engine][dropColumn], t.Name, col)
+		if _, err := db.ExecContext(ctx, dropQuery); err != nil {
+			return fmt.Errorf("failed to drop column %s from table %s: %w", col, t.Name, err)
 		}
 	}
 
