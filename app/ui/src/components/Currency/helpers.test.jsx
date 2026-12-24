@@ -3,6 +3,7 @@ import {
   parseSubMetrics,
   getFlightMetricValue,
   evaluateCurrency,
+  getCurrencyExpiryForRule,
   formatCurrencyValue,
   getStatusBarColor,
 } from './helpers';
@@ -155,6 +156,61 @@ describe('Currency helpers', () => {
     });
   });
 
+  describe('evaluateCurrency without flights', () => {
+    const makeEmptyRule = (overrides) => ({
+      metric: 'time.total_time',
+      comparison: '>=',
+      target_value: 3,
+      time_frame: { unit: 'days', value: 90 },
+      filters: 'SEP',
+      ...overrides,
+    });
+
+    it.each([
+      ['>=', 3, false],
+      ['>', 0, false],
+      ['=', 0, true],
+      ['<', 3, true],
+      ['<=', 3, true],
+    ])('evaluates an empty logbook for %s %i as met: %s', (comparison, target_value, meets) => {
+      const result = evaluateCurrency([], makeEmptyRule({ comparison, target_value }), []);
+      expect(result.current).toBe(0);
+      expect(result.mainMeets).toBe(meets);
+      expect(result.meetsRequirement).toBe(meets);
+      expect(result.subResults).toEqual([]);
+    });
+
+    it('evaluates sub-metrics of an empty logbook', () => {
+      const rule = makeEmptyRule({
+        comparison: '<',
+        sub_metrics: JSON.stringify([
+          { id: '1', metric: 'time.pic_time', comparison: '>=', target_value: '3' },
+          { id: '2', metric: 'landings.all', comparison: '<', target_value: '5' },
+        ]),
+      });
+      const result = evaluateCurrency([], rule, []);
+      expect(result.mainMeets).toBe(true);
+      expect(result.meetsRequirement).toBe(false);
+      expect(result.subResults).toMatchObject([
+        { id: '1', current: 0, target_value: 180, percent: 0, meetsRequirement: false },
+        { id: '2', current: 0, percent: 0, meetsRequirement: true },
+      ]);
+    });
+
+    it('gives the same result as a logbook without qualifying flights', () => {
+      const rule = makeEmptyRule({
+        sub_metrics: JSON.stringify([{ id: '1', metric: 'time.pic_time', comparison: '>=', target_value: '3' }]),
+      });
+      const oldFlights = [{ date: '2000-01-01', aircraft: {}, time: { total_time: 600, pic_time: 600 } }];
+      expect(evaluateCurrency([], rule, [])).toEqual(evaluateCurrency(oldFlights, rule, []));
+    });
+
+    it('returns null when the logbook data is missing', () => {
+      expect(evaluateCurrency(null, makeEmptyRule(), [])).toBeNull();
+      expect(evaluateCurrency(undefined, makeEmptyRule(), [])).toBeNull();
+    });
+  });
+
   describe('getStatusBarColor', () => {
     it('returns success when meetsRequirement is true', () => {
       expect(getStatusBarColor(true, 100, '>=')).toBe('success');
@@ -173,8 +229,18 @@ describe('Currency helpers', () => {
       expect(formatCurrencyValue(60, 'time.cc_time', 1)).toBe('01:00');
     });
 
+    it.each([
+      [1, '00:00'],
+      [2, '0:00'],
+      [3, '0.0'],
+    ])('formats zero time in format %i as %s', (format, expected) => {
+      expect(formatCurrencyValue(0, 'time.pic_time', format)).toBe(expected);
+      expect(formatCurrencyValue(0, 'sim.time', format)).toBe(expected);
+    });
+
     it('formats landings as integer', () => {
       expect(formatCurrencyValue(3, 'landings.all')).toBe(3);
+      expect(formatCurrencyValue(0, 'landings.all')).toBe(0);
     });
   });
 
@@ -244,6 +310,32 @@ describe('Currency helpers', () => {
       const result = evaluateCurrency(flights, rule, aircrafts);
       expect(result.current).toBe(0);
       expect(result.meetsRequirement).toBe(false);
+    });
+  });
+
+  describe('zero landing targets', () => {
+    const flights = [{ date: '2026-01-01', landings: { day: 0, night: 0 }, time: { total_time: 60 } }];
+    const time_frame = { unit: 'days', value: 90 };
+
+    it.each([0, '0'])('has no expiry without landings, target %j', (target_value) => {
+      const rule = { metric: 'landings.all', comparison: '<=', target_value, time_frame };
+      expect(getCurrencyExpiryForRule(flights, rule, [])).toBeNull();
+    });
+
+    it('has no expiry for a landing sub-metric without landings', () => {
+      const rule = {
+        metric: 'time.total_time', comparison: '<=', target_value: 10, time_frame,
+        sub_metrics: [{ metric: 'landings.all', comparison: '>=', target_value: '0' }],
+      };
+      expect(getCurrencyExpiryForRule(flights, rule, [])).toBeNull();
+    });
+
+    it('evaluates a landing sub-metric target stored as text', () => {
+      const rule = {
+        metric: 'time.total_time', comparison: '>=', target_value: 1, time_frame,
+        sub_metrics: [{ metric: 'landings.all', comparison: '>=', target_value: '0' }],
+      };
+      expect(evaluateCurrency([], rule, []).subResults[0].percent).toBe(0);
     });
   });
 });

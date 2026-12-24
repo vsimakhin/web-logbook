@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: medium
 created: 2026-12-24
 version: 5.1.0
@@ -93,6 +93,27 @@ Complexity: low. Risk: low.
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #621. There is no separate task file.
+
+**Changes**
+
+- `evaluateCurrency` evaluates an empty logbook like a logbook without qualifying flights, so the tooltip, the colour and the check mark agree.
+- Sub-metric targets are converted exactly once, and the Metric column uses the selected time format.
+- Zero times on this page are shown as `00:00` instead of nothing.
+
+**Files**
+
+- `app/ui/src/components/Currency/CurrencyTable.jsx`
+- `app/ui/src/components/Currency/CurrencyTable.test.jsx`
+- `app/ui/src/components/Currency/helpers.jsx`
+- `app/ui/src/components/Currency/helpers.test.jsx`
+
+**Verification**
+
+- New component tests that render the real table cells, and new cases for the helpers
+- Not verified: Manual check in a browser
+
+**Changelog**
+
+- `- Fix: The Currency page opens with an empty logbook and shows correct time targets for sub-metrics.`
+- `- Fix: The Currency page no longer crashes for landing rules with a target of 0.`

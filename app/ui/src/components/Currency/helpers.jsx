@@ -123,7 +123,7 @@ export const getFlightMetricValue = (flight, metric) => {
 };
 
 export const evaluateCurrency = (flights, rule, aircrafts) => {
-  if (!flights || flights.length === 0) return null;
+  if (!flights) return null;
 
   const filteredFlights = filterFlightsByRule(flights, rule, aircrafts);
 
@@ -149,7 +149,8 @@ export const evaluateCurrency = (flights, rule, aircrafts) => {
 
     const meetsRequirement = compareValues(subTotal, sub.comparison, sub.target_value, sub.metric);
     const targetVal = isTimeMetric(sub.metric, sub.target_value);
-    const percent = targetVal === 0 && subTotal > 0 ? 100 : (subTotal / (targetVal || 1)) * 100;
+    const percentBase = Number(targetVal) || 0; // the modal stores the target as text
+    const percent = percentBase === 0 && subTotal > 0 ? 100 : (subTotal / (percentBase || 1)) * 100;
 
     return {
       ...sub,
@@ -180,7 +181,7 @@ export const formatCurrencyValue = (value, metric, format = 1) => {
   if (metric.includes('landings')) {
     return value;
   } else if (metric.includes('time')) {
-    return formatTimeField(value, format);
+    return formatTimeField(value, format, true); // show zero as 00:00, not as an empty string
   } else {
     return value;
   }
@@ -209,7 +210,7 @@ const getSingleMetricExpiry = (filteredFlights, metric, comparison, targetValue,
     });
 
     const target = Number(targetValue) || 0;
-    if (events.length < target) return null;
+    if (events.length === 0 || events.length < target) return null;
     events.sort((a, b) => b.valueOf() - a.valueOf());
 
     const event = events[target !== 0 ? target - 1 : 0];
