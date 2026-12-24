@@ -39,7 +39,12 @@ const formatTimeFrame = (timeFrame, dateFieldsFormat) => {
   return value ? `${value} ${label}` : '—';
 };
 
-const MetricCell = ({ row, metricOptions }) => {
+// Expects a target already converted by isTimeMetric. Fractional hours may leave float noise (1.1 * 60 = 66.00000000000001)
+const formatTarget = (target, metric, timeFieldsFormat) => (
+  formatCurrencyValue(metric.includes('time') ? Math.round(target) : target, metric, timeFieldsFormat)
+);
+
+const MetricCell = ({ row, metricOptions, timeFieldsFormat }) => {
   const metricValue = row.metric;
   const mainLabel = getLabel(metricValue, metricOptions);
   const subMetrics = parseSubMetrics(row.sub_metrics);
@@ -49,7 +54,7 @@ const MetricCell = ({ row, metricOptions }) => {
       <Typography>{mainLabel}</Typography>
       {subMetrics.map((sub, i) => {
         const subLabel = getLabel(sub.metric, metricOptions);
-        const formattedTarget = formatCurrencyValue(sub.target_value, sub.metric);
+        const formattedTarget = formatTarget(isTimeMetric(sub.metric, sub.target_value), sub.metric, timeFieldsFormat);
         return (
           <Typography key={sub.id || i} variant="caption" color="text.secondary">
             ↳ {subLabel} {sub.comparison} {formattedTarget}
@@ -98,9 +103,11 @@ const getPercent = (current, target) => {
   return (current / target) * 100;
 };
 
+// Used while a rule has no result, i.e. the logbook data is missing (an empty logbook is evaluated)
+const EMPTY_STATUS = { current: 0, meetsRequirement: false, subResults: [] };
 
 const StatusCell = ({ row, metricOptions, currencyResults, timeFieldsFormat }) => {
-  const { status } = currencyResults.get(row.uuid) ?? { status: { current: 0, meetsRequirement: false, subResults: [] } };
+  const status = currencyResults.get(row.uuid)?.status ?? EMPTY_STATUS;
 
   const value = formatCurrencyValue(status.current, row.metric, timeFieldsFormat);
   const target = isTimeMetric(row.metric, row.target_value);
@@ -117,10 +124,11 @@ const StatusCell = ({ row, metricOptions, currencyResults, timeFieldsFormat }) =
       {status.subResults?.map((sub, i) => {
         const subName = getLabel(sub.metric, metricOptions);
         const subVal = formatCurrencyValue(sub.current, sub.metric, timeFieldsFormat);
-        const subTarget = isTimeMetric(sub.metric, sub.target_value);
+        // evaluateCurrency already returns the sub-metric target in minutes
+        const subTarget = formatTarget(sub.target_value, sub.metric, timeFieldsFormat);
         return (
           <Typography key={i} variant="caption" display="block">
-            ↳ {subName}: {subVal} / {formatCurrencyValue(subTarget, sub.metric, timeFieldsFormat)} ({Math.round(sub.percent)}%) {sub.meetsRequirement ? '✓' : '✗'}
+            ↳ {subName}: {subVal} / {subTarget} ({Math.round(sub.percent)}%) {sub.meetsRequirement ? '✓' : '✗'}
           </Typography>
         );
       })}
@@ -206,7 +214,7 @@ export const CurrencyTable = ({ logbookData, currencyData, aircrafts }) => {
         headerName: "Metric",
         headerAlign: 'center',
         width: 200,
-        renderCell: ({ row }) => <MetricCell row={row} metricOptions={metricOptions} />
+        renderCell: ({ row }) => <MetricCell row={row} metricOptions={metricOptions} timeFieldsFormat={timeFieldsFormat} />
       },
       {
         field: "comparison",

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix: The Currency page opens with an empty logbook and shows correct time targets for sub-metrics.
+- Fix: The Currency page no longer crashes for landing rules with a target of 0.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.
