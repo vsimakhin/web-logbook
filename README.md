@@ -67,6 +67,10 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
+## [Unreleased]
+
+- Fix: API keys can only be created while authentication is enabled. Please review the keys that were created earlier.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.
@@ -452,7 +456,7 @@ If authentication is enabled, API requests require an `Authorization: Bearer <to
 
 #### API keys (recommended for integrations)
 
-You can create and revoke named API keys in **Settings → Authentication → API Keys** (with an optional **Read-only** scope that allows only `GET`/`HEAD`/`OPTIONS` requests). API keys do not expire until revoked, and cannot access `/api/settings/*`, `/api/db/*`, `/api/auth/api-keys*`, or `/api/logout`.
+You can create and revoke named API keys in **Settings → Authentication → API Keys** (with an optional **Read-only** scope that allows only `GET`/`HEAD`/`OPTIONS` requests). Authentication must be enabled and saved before you can create a key. API keys do not expire until revoked, and cannot access `/api/settings/*`, `/api/db/*`, `/api/auth/api-keys*`, or `/api/logout`.
 
 ```bash
 curl http://127.0.0.1:4000/api/logbook/data \

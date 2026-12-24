@@ -10,6 +10,7 @@ import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
 // Custom
 import { fetchAPIKeys } from '../../../../util/http/apiKeys';
 import { useErrorNotification } from '../../../../hooks/useAppNotifications';
+import useSettings from '../../../../hooks/useSettings';
 import XDataGrid from '../../../UIElements/XDataGrid/XDataGrid';
 import TableActionHeader from '../../../UIElements/TableActionHeader';
 import RevokeAPIKeyButton from './RevokeAPIKeyButton';
@@ -17,8 +18,12 @@ import { Typography } from '@mui/material';
 import dayjs from 'dayjs';
 import NewAPIKeyButton from './NewAPIKeyButton';
 
-export const APIKeysSection = ({ authEnabled }) => {
+export const APIKeysSection = () => {
   const apiRef = useGridApiRef();
+
+  // the saved state, not the unsaved switch on the page: the server refuses new keys until it is saved
+  const { settings, isLoading: isSettingsLoading } = useSettings();
+  const authEnabled = settings.auth_enabled ?? false;
 
   const { data: apiKeys = [], isLoading, isError, error } = useQuery({
     queryKey: ['api-keys'],
@@ -81,9 +86,9 @@ export const APIKeysSection = ({ authEnabled }) => {
 
   return (
     <Box sx={{ mt: 2 }}>
-      {!authEnabled && (
+      {!isSettingsLoading && !authEnabled && (
         <Alert severity="info" sx={{ mb: 1 }}>
-          Authentication is currently disabled. Enable authentication above to enforce API keys.
+          Authentication is currently disabled, so API keys are not enforced. Enable authentication above and save the settings before creating API keys.
         </Alert>
       )}
 
@@ -101,7 +106,7 @@ export const APIKeysSection = ({ authEnabled }) => {
         showAggregationFooter={false}
         disableColumnMenu
         showPageTotal={false}
-        customActions={<NewAPIKeyButton />}
+        customActions={<NewAPIKeyButton authEnabled={authEnabled} />}
       />
 
     </Box>

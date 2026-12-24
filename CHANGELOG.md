@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix: API keys can only be created while authentication is enabled. Please review the keys that were created earlier.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.

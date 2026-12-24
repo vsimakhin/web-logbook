@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: medium
 created: 2026-12-24
 version: 5.1.0
@@ -90,6 +90,30 @@ Complexity: low. Risk: low; it changes behaviour for clients that create keys wi
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #623. There is no separate task file.
+
+**Changes**
+
+- `POST /api/auth/api-keys` answers `403` with "Enable authentication before creating API keys" while authentication is off.
+- The "New API Key" button follows the saved setting, not the unsaved switch, and the note explains what to do.
+- Listing and revoking keys work in both states.
+
+**Files**
+
+- `app/handlers_api_keys.go`
+- `app/handlers_auth_test.go`
+- `app/ui/src/components/Settings/GeneralSettings/APIKeys/APIKeysSection.jsx`
+- `app/ui/src/components/Settings/GeneralSettings/APIKeys/APIKeysSection.test.jsx`
+- `app/ui/src/components/Settings/GeneralSettings/APIKeys/NewAPIKeyButton.jsx`
+- `app/ui/src/components/Settings/GeneralSettings/AuthSettings.jsx`
+
+**Verification**
+
+- New Go tests: create, list and revoke with authentication on and off, and an error during the check
+- New UI test for the button and the note
+- Smoke test with the built binary: `403` on a fresh database
+- Not verified: Manual check in a browser
+
+**Changelog**
+
+- `- Fix: API keys can only be created while authentication is enabled. Please review the keys that were created earlier.`
