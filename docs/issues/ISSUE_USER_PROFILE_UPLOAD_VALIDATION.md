@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: medium
 created: 2026-12-24
 version: 5.1.0
@@ -92,6 +92,27 @@ Complexity: low. Risk: low.
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #622. There is no separate task file.
+
+**Changes**
+
+- Only the twelve shareable settings that are present in the file and not `null` are applied. Each one is replaced as a whole.
+- The whole file is checked before anything is stored. The server answers `400` with a readable message if the file is not a JSON object, has no known setting, has a value of the wrong type, or has a PDF block with `logbook_rows` or `fill` below 1.
+- Owner data, credentials, signature image and previous experience stay ignored.
+- The UI no longer fails on a file without `licenses_expiration`.
+
+**Files**
+
+- `app/handlers_settings.go`
+- `app/handlers_settings_test.go`
+- `app/ui/src/util/http/settings.jsx`
+
+**Verification**
+
+- New `app/handlers_settings_test.go`: full file, partial files, rejected files, protected settings
+- Smoke test with the built binary: rejected files return 400, and a partial file changes only its own setting
+- Not verified: Manual upload in a browser
+
+**Changelog**
+
+- `- Fix: Uploading an incomplete user profile no longer resets other settings or breaks the PDF export.`

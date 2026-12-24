@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fix: Uploading an incomplete user profile no longer resets other settings or breaks the PDF export.
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.

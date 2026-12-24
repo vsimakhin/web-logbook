@@ -27,7 +27,11 @@ export const updateSettings = async ({ settings }) => {
 
 export const updateUserProfile = async ({ settings }) => {
   const url = `${API_URL}/settings/user-profile`;
-  settings.licenses_expiration.warning_period = parseInt(settings.licenses_expiration.warning_period) || 90;
+  // the uploaded file can be incomplete or not a profile at all, the server validates it
+  const licensesExpiration = settings?.licenses_expiration;
+  if (licensesExpiration && typeof licensesExpiration === 'object') {
+    licensesExpiration.warning_period = parseInt(licensesExpiration.warning_period) || 90;
+  }
   const options = {
     method: 'PUT',
     headers: { 'Authorization': `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' },
