@@ -123,12 +123,30 @@ export const createLandingColumn = ({ field, headerName, isBulkEdit, handleRowUp
   ...props,
 })
 
+/**
+ * Category under which a custom field is shown in the logbook table.
+ * Surrounding spaces are ignored, a field without a category belongs to "Custom".
+ * @param {object} field - Custom field
+ * @returns {string} - Category name
+ */
+export const getCustomFieldCategory = (field) => field.category?.trim() || "Custom";
+
+/**
+ * Categories in use that are not one of the standard ones, ignoring spaces around the standard names
+ * @param {object} customFieldsCategories - Categories from useCustomFields
+ * @returns {array} - Category names
+ */
+export const getAdditionalCategories = ({ userDefinedCategories, defaultCategories }) => {
+  const standard = new Set(defaultCategories.map(category => category.trim()));
+  return userDefinedCategories.filter(category => !standard.has(category));
+};
+
 export const createCustomFieldColumns = ({ customFields, category, isBulkEdit, callBackFunction, timeFieldsFormat = 1 }) => {
   if (!customFields || !Array.isArray(customFields)) {
     return [];
   }
   return customFields
-    .filter(field => field.category === category)
+    .filter(field => getCustomFieldCategory(field) === category?.trim())
     .map(field => {
       const baseColumn = {
         field: `custom_fields.${field.uuid}`,
@@ -203,11 +221,60 @@ export const createHasAttachmentColumn = ({ field, width = 20, headerAlign = 'ce
   ...props,
 })
 
+/**
+ * Keep only the first column of each field. Standard headers can have the same custom name,
+ * so a custom field can match several categories.
+ * @param {array} columns - Columns, each with a `field`
+ * @returns {array} - Columns with unique fields
+ */
+export const removeDuplicateColumns = (columns) => {
+  const byField = new Map();
+  columns.forEach(column => {
+    if (!byField.has(column.field)) byField.set(column.field, column);
+  });
+  return [...byField.values()];
+};
+
+/**
+ * Keep each field only in its first column group (the data grid fails if a field is in two groups)
+ * @param {array} groups - Column groups, each with `children`
+ * @returns {array} - Column groups without repeated fields and without empty groups
+ */
+export const removeDuplicateGroupFields = (groups) => {
+  const seen = new Set();
+  return groups
+    .map(group => {
+      const children = group.children.filter(({ field }) => !seen.has(field));
+      children.forEach(({ field }) => seen.add(field));
+      return { ...group, children };
+    })
+    .filter(group => group.children.length > 0);
+};
+
+/**
+ * Resolve which logbook columns are visible, and in which order.
+ * Columns that are neither saved nor hidden (e.g. a new custom field) are added after the saved ones.
+ * @param {array} columns - All columns in their default order, each with a `field`
+ * @param {array} savedOrder - Fields of the saved layout (logbook_profile.table_columns)
+ * @param {array} hiddenColumns - Fields removed by the pilot (logbook_profile.table_hidden_columns)
+ * @returns {array} - Visible columns
+ */
+export const resolveVisibleColumns = (columns, savedOrder, hiddenColumns) => {
+  const hidden = new Set(hiddenColumns);
+  const saved = new Set(savedOrder);
+  const byField = new Map(columns.map(column => [column.field, column]));
+
+  return [
+    ...savedOrder.filter(field => byField.has(field)).map(field => byField.get(field)),
+    ...columns.filter(column => !saved.has(column.field)),
+  ].filter(column => !hidden.has(column.field));
+};
+
 export const getCustomFieldColumnsForGrouping = (customFields, category) => {
   if (!customFields || !Array.isArray(customFields)) {
     return [];
   }
   return customFields
-    .filter(field => field.category === category)
+    .filter(field => getCustomFieldCategory(field) === category?.trim())
     .map(field => ({ field: `custom_fields.${field.uuid}` }))
 }

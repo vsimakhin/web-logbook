@@ -291,6 +291,7 @@ export const useSettings = () => {
     fieldsVisibility: data.logbook_profile?.fields_visibility ?? DEFAULT_PROFILE.fieldsVisibility,
     flightRecordLayout: data.logbook_profile?.flight_record_layout ?? DEFAULT_PROFILE.flightRecordLayout,
     tableColumns: data.logbook_profile?.table_columns ?? [],
+    tableHiddenColumns: data.logbook_profile?.table_hidden_columns ?? [],
   }), [data.logbook_profile]);
 
 
