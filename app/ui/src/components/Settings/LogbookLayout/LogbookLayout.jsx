@@ -14,6 +14,7 @@ import CardHeader from '../../UIElements/CardHeader';
 import SaveProfileButton from './SaveProfileButton';
 import useCustomFields from '../../../hooks/useCustomFields';
 import { AvailableColumnList, SortableColumnList } from '../../UIElements/SortableColumnList';
+import { getCustomFieldCategory, resolveVisibleColumns } from '../../Logbook/helpers';
 
 const TABLE_COLUMNS_PATH = 'logbook_profile.table_columns';
 const HIDDEN_COLUMNS_PATH = 'logbook_profile.table_hidden_columns';
@@ -56,7 +57,7 @@ export const LogbookLayout = ({ settings, handleChange, fieldName }) => {
       !isCustomFieldsLoading && customFields
         ? customFields.map((field) => ({
           field: `custom_fields.${field.uuid}`,
-          category: field.category,
+          category: getCustomFieldCategory(field),
           label: field.name,
         }))
         : [];
@@ -67,28 +68,9 @@ export const LogbookLayout = ({ settings, handleChange, fieldName }) => {
   const savedOrder = useMemo(() => settings.logbook_profile?.table_columns ?? [], [settings.logbook_profile?.table_columns]);
   const hiddenColumns = useMemo(() => settings.logbook_profile?.table_hidden_columns ?? [], [settings.logbook_profile?.table_hidden_columns]);
 
-  const visibleColumns = useMemo(() => {
-    const allMap = new Map(allColumns.map((column) => [column.field, column]));
-
-    const hiddenSet = new Set(hiddenColumns);
-
-    const ordered = savedOrder
-      .filter((field) => allMap.has(field) && !hiddenSet.has(field))
-      .map((field) => allMap.get(field));
-
-    const included = new Set(ordered.map((column) => column.field));
-
-    for (const column of allColumns) {
-      if (
-        !included.has(column.field) &&
-        !hiddenSet.has(column.field)
-      ) {
-        ordered.push(column);
-      }
-    }
-
-    return ordered;
-  }, [allColumns, savedOrder, hiddenColumns]);
+  const visibleColumns = useMemo(() => (
+    resolveVisibleColumns(allColumns, savedOrder, hiddenColumns)
+  ), [allColumns, savedOrder, hiddenColumns]);
 
   const availableColumns = useMemo(() => {
     const visibleSet = new Set(visibleColumns.map((column) => column.field));

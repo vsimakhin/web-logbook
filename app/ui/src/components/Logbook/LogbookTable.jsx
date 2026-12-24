@@ -11,7 +11,11 @@ import {
   createTimeColumn, createCustomFieldColumns,
   getCustomFieldColumnsForGrouping,
   createHasTrackColumn,
-  createHasAttachmentColumn
+  createHasAttachmentColumn,
+  getAdditionalCategories,
+  removeDuplicateColumns,
+  removeDuplicateGroupFields,
+  resolveVisibleColumns
 } from './helpers';
 import NewFlightRecordButton from './NewFlightRecordButton';
 import useSettings from '../../hooks/useSettings';
@@ -52,7 +56,7 @@ export const LogbookTable = ({ data, isLoading, ...props }) => {
       return [];
     }
 
-    return [
+    return removeDuplicateColumns([
       // record number
       createColumn({ field: "record_number", headerName: "#", width: 30, type: 'number', align: 'center', valueFormatter: (value) => value.toString() }),
       // date
@@ -142,7 +146,7 @@ export const LogbookTable = ({ data, isLoading, ...props }) => {
       // custom
       ...createCustomFieldColumns({ category: "Custom", ...customFieldsColumnsProps }),
       // additional custom categories
-      ...customFieldsCategories.userDefinedCategories.flatMap(category =>
+      ...getAdditionalCategories(customFieldsCategories).flatMap(category =>
         createCustomFieldColumns({ category, ...customFieldsColumnsProps })
       ),
 
@@ -159,23 +163,19 @@ export const LogbookTable = ({ data, isLoading, ...props }) => {
         field: "tags", type: "autocomplete", headerName: fieldName("tags"), align: 'left',
         ...(isBulkEdit ? { renderCell: (params) => <TagCell params={params} callBackFunction={handleRowUpdate} /> } : {}),
       }),
-    ].map(col => ({ ...col, sortable: col.field === 'date' || col.field === 'record_number' }));
+    ]).map(col => ({ ...col, sortable: col.field === 'date' || col.field === 'record_number' }));
   }, [isSettingsLoading, isCustomFieldsLoading, fieldName, timeFieldsFormat, dateFieldsFormat, isBulkEdit, handleRowUpdate, customFieldsColumnsProps, customFieldsCategories, props.isImportTable]);
 
-  const orderedColumns = useMemo(() => {
-    const order = logbookProfile.tableColumns;
-    if (!order?.length) return columns;
-
-    const byField = new Map(columns.map(c => [c.field, c]));
-    return order.map(f => byField.get(f)).filter(Boolean);
-  }, [columns, logbookProfile.tableColumns]);
+  const orderedColumns = useMemo(() => (
+    resolveVisibleColumns(columns, logbookProfile.tableColumns, logbookProfile.tableHiddenColumns)
+  ), [columns, logbookProfile.tableColumns, logbookProfile.tableHiddenColumns]);
 
   const columnGroupingModel = useMemo(() => {
     if (isCustomFieldsLoading || isSettingsLoading) {
       return [];
     }
 
-    return [
+    return removeDuplicateGroupFields([
       {
         groupId: 'Departure',
         headerName: <TableHeader title={fieldName("departure")} />,
@@ -274,7 +274,7 @@ export const LogbookTable = ({ data, isLoading, ...props }) => {
           ...getCustomFieldColumnsForGrouping(customFields, "Custom")
         ],
       },
-      ...customFieldsCategories.userDefinedCategories.map(category => {
+      ...getAdditionalCategories(customFieldsCategories).map(category => {
         const children = getCustomFieldColumnsForGrouping(customFields, category);
 
         return children.length > 0
@@ -303,7 +303,7 @@ export const LogbookTable = ({ data, isLoading, ...props }) => {
           { field: 'has_track' }, { field: 'has_attachment' }, { field: 'tags' },
         ],
       },
-    ].filter(Boolean);
+    ].filter(Boolean));
   }, [isSettingsLoading, isCustomFieldsLoading, fieldName, customFields, customFieldsCategories]);
 
   const customActions = useMemo(() => (

@@ -146,6 +146,27 @@ describe("useSettings", () => {
     });
   });
 
+  describe("logbookProfile table layout", () => {
+    it.each([
+      {
+        name: "returns the saved and the hidden columns",
+        profile: { table_columns: ["remarks", "date"], table_hidden_columns: ["tags"] },
+        columns: ["remarks", "date"], hidden: ["tags"],
+      },
+      {
+        name: "defaults to no hidden columns if the field is missing",
+        profile: { table_columns: ["remarks", "date"] },
+        columns: ["remarks", "date"], hidden: [],
+      },
+      { name: "defaults to empty lists without a profile", profile: undefined, columns: [], hidden: [] },
+    ])("$name", ({ profile, columns, hidden }) => {
+      useQuery.mockReturnValue({ data: { logbook_profile: profile }, isLoading: false });
+      const { result } = renderHook(() => useSettings());
+      expect(result.current.logbookProfile.tableColumns).toEqual(columns);
+      expect(result.current.logbookProfile.tableHiddenColumns).toEqual(hidden);
+    });
+  });
+
   it("should return the correct set of parameters", () => {
     const { result } = renderHook(() => useSettings());
 

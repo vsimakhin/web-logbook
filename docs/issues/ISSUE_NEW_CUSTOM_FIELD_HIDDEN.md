@@ -1,5 +1,5 @@
 ---
-status: open
+status: review
 priority: medium
 created: 2026-12-24
 version: 5.1.0
@@ -86,6 +86,29 @@ Complexity: low. Risk: low.
 
 ## 11. Result
 
-<!-- Filled when the issue is closed: the fix task (docs/tasks/_old/TASK_<NAME>.md), confirmed root cause
-(`path:line`), files changed, test added, how it was verified, changelog bullet, date. If closed without a fix,
-say why. -->
+Fixed on 2026-12-24 in PR #618. There is no separate task file.
+
+**Changes**
+
+- One helper, `resolveVisibleColumns`, decides the visible columns for both the table and the editor: saved columns first, then every column that was neither saved nor removed.
+- Custom fields with an empty category, or with spaces around it, now get a column. Before, the editor listed them but the table never showed them.
+- A field can no longer end up in two columns or two column groups, for example when two standard headers have the same custom name.
+
+**Files**
+
+- `app/ui/src/components/Logbook/helpers.jsx`
+- `app/ui/src/components/Logbook/helpers.test.jsx`
+- `app/ui/src/components/Logbook/LogbookTable.jsx`
+- `app/ui/src/components/Settings/LogbookLayout/LogbookLayout.jsx`
+- `app/ui/src/hooks/useSettings.jsx`
+- `app/ui/src/hooks/useSettings.test.jsx`
+
+**Verification**
+
+- New Vitest cases for the column rules, the category rule, duplicates and `useSettings`
+- Not verified: Manual check in a browser
+
+**Changelog**
+
+- `- Fix: New custom fields are shown in the logbook table even if the table layout was customized before.`
+- `- Fix: Custom fields without a category are shown in the logbook table under "Custom".`

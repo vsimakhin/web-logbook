@@ -67,6 +67,11 @@ The application will automatically create a local SQLite database on the first s
 
 # Changelog
 
+## [Unreleased]
+
+- Fix: New custom fields are shown in the logbook table even if the table layout was customized before.
+- Fix: Custom fields without a category are shown in the logbook table under "Custom".
+
 ## [5.1.0] - 23.12.2026
 
 - Update: Golang and npm packages/security patches.
