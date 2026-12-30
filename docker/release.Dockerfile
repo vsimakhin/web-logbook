@@ -12,7 +12,7 @@ RUN LATEST_RELEASE=$(curl --silent "https://api.github.com/repos/vsimakhin/web-l
     jq -r ".assets[] | select(.name == \"web-logbook-linux-$TARGETARCH.tar.gz\") | .browser_download_url") && \
     curl -L -o web-logbook.tar.gz $LATEST_RELEASE && \
     tar -xzf web-logbook.tar.gz && \
-    cp ./web-logbook-linux-${TARGETARCH}/web-logbook ./ && \
+    cp ./web-logbook-linux-${TARGETARCH}/web-logbook ./web-logbook-linux-${TARGETARCH}/LICENSE ./web-logbook-linux-${TARGETARCH}/THIRD_PARTY_LICENSES.md ./ && \
     rm -rf web-logbook.tar.gz web-logbook-linux-${TARGETARCH}
 
 # Final image
@@ -30,7 +30,7 @@ RUN apk update --no-cache && \
     adduser -g "WebLogbook" -s /usr/sbin/nologin -D -H weblogbook && \
     chown -R weblogbook /web-logbook
 
-COPY --from=weblogbookbuilder /web-logbook/web-logbook /web-logbook/web-logbook
+COPY --from=weblogbookbuilder /web-logbook/web-logbook /web-logbook/LICENSE /web-logbook/THIRD_PARTY_LICENSES.md /web-logbook/
 
 VOLUME [ "/data", "/certs" ]
 
