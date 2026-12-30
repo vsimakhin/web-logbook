@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [5.2.0] - 30.12.2026
 
 - Fix: PDF export remarks font size now scales smoothly in 0.1 pt steps to fit the cell width instead of dropping in large fixed steps.
 - Fix: Removed obsolete database fields for custom fields that could cause errors when creating new custom fields.
