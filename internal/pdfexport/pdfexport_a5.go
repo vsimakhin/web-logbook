@@ -269,13 +269,7 @@ func (p *PDFExporter) printA5BodyRow(record models.FlightRecord, fill bool, cols
 	for i := range cols {
 		c := &cols[i]
 
-		value := ""
-		if c.body != nil {
-			value = c.body(p, &record)
-		}
-		if c.Field == "date" {
-			value = formatDate(value, p.Export.DateFieldsFormat)
-		}
+		value := p.bodyCellValue(c, &record)
 
 		switch {
 		case c.Field == "remarks":

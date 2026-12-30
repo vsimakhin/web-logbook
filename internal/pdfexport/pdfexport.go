@@ -682,6 +682,17 @@ func formatDate(date string, format string) string {
 	return parsedDate.Format(layout)
 }
 
+func (p *PDFExporter) bodyCellValue(c *pdfColumn, record *models.FlightRecord) string {
+	value := ""
+	if c.body != nil {
+		value = c.body(p, record)
+	}
+	if c.Field == "date" || c.Field == "sim_date" {
+		value = formatDate(value, p.Export.DateFieldsFormat)
+	}
+	return value
+}
+
 // numberGroupWidths returns the widths of the cells in the numbering row.
 // It mostly follows headerGroups, but "single pilot time" and "multi pilot time"
 // share one number (column 5 in the EASA layout), and "takeoff" and "landings"
