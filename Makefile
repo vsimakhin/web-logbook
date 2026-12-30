@@ -52,6 +52,7 @@ build_linux_amd64: build_ui
 	echo Building $$OS/$$ARCH to $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH; \
 	CGO_ENABLED=0 GOOS=$$OS GOARCH=$$ARCH \
 	go build $(OPTIONS) -o=$(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/$(BINARY_NAME) ./app; \
+	cp LICENSE THIRD_PARTY_LICENSES.md $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/; \
 	cd $(BIN); tar czf $(BINARY_NAME)-$$OS-$$ARCH.tar.gz $(BINARY_NAME)-$$OS-$$ARCH;
 
 build_linux_arm64: build_ui
@@ -59,6 +60,7 @@ build_linux_arm64: build_ui
 	echo Building $$OS/$$ARCH to $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH; \
 	CGO_ENABLED=0 GOOS=$$OS GOARCH=$$ARCH \
 	go build $(OPTIONS) -o=$(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/$(BINARY_NAME) ./app; \
+	cp LICENSE THIRD_PARTY_LICENSES.md $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/; \
 	cd $(BIN); tar czf $(BINARY_NAME)-$$OS-$$ARCH.tar.gz $(BINARY_NAME)-$$OS-$$ARCH;
 
 build_linux_arm_6: build_ui
@@ -66,6 +68,7 @@ build_linux_arm_6: build_ui
 	echo Building $$OS/$$ARCH to $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH-$$ARM; \
 	CGO_ENABLED=0 GOOS=$$OS GOARCH=$$ARCH GOARM=$$ARM \
 	go build $(OPTIONS) -o=$(BIN)/$(BINARY_NAME)-$$OS-$$ARCH-$$ARM/$(BINARY_NAME) ./app; \
+	cp LICENSE THIRD_PARTY_LICENSES.md $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH-$$ARM/; \
 	cd $(BIN); tar czf $(BINARY_NAME)-$$OS-$$ARCH-$$ARM.tar.gz $(BINARY_NAME)-$$OS-$$ARCH-$$ARM;
 
 build_linux_arm_7: build_ui
@@ -73,6 +76,7 @@ build_linux_arm_7: build_ui
 	echo Building $$OS/$$ARCH to $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH-$$ARM; \
 	CGO_ENABLED=0 GOOS=$$OS GOARCH=$$ARCH GOARM=$$ARM \
 	go build $(OPTIONS) -o=$(BIN)/$(BINARY_NAME)-$$OS-$$ARCH-$$ARM/$(BINARY_NAME) ./app; \
+	cp LICENSE THIRD_PARTY_LICENSES.md $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH-$$ARM/; \
 	cd $(BIN); tar czf $(BINARY_NAME)-$$OS-$$ARCH-$$ARM.tar.gz $(BINARY_NAME)-$$OS-$$ARCH-$$ARM;
 
 build_darwin_amd64: build_ui
@@ -80,6 +84,7 @@ build_darwin_amd64: build_ui
 	echo Building $$OS/$$ARCH to $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH; \
 	CGO_ENABLED=0 GOOS=$$OS GOARCH=$$ARCH \
 	go build $(OPTIONS) -o=$(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/$(BINARY_NAME) ./app; \
+	cp LICENSE THIRD_PARTY_LICENSES.md $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/; \
 	cd $(BIN); tar czf $(BINARY_NAME)-$$OS-$$ARCH.tar.gz $(BINARY_NAME)-$$OS-$$ARCH;
 
 build_darwin_arm64: build_ui
@@ -87,6 +92,7 @@ build_darwin_arm64: build_ui
 	echo Building $$OS/$$ARCH to $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH; \
 	CGO_ENABLED=0 GOOS=$$OS GOARCH=$$ARCH \
 	go build $(OPTIONS) -o=$(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/$(BINARY_NAME) ./app; \
+	cp LICENSE THIRD_PARTY_LICENSES.md $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/; \
 	cd $(BIN); tar czf $(BINARY_NAME)-$$OS-$$ARCH.tar.gz $(BINARY_NAME)-$$OS-$$ARCH;
 
 build_windows_amd64: build_ui
@@ -94,6 +100,7 @@ build_windows_amd64: build_ui
 	echo Building $$OS/$$ARCH to $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH; \
 	CGO_ENABLED=0 GOOS=$$OS GOARCH=$$ARCH \
 	go build $(OPTIONS) -o=$(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/$(BINARY_NAME) ./app; \
+	cp LICENSE THIRD_PARTY_LICENSES.md $(BIN)/$(BINARY_NAME)-$$OS-$$ARCH/; \
 	cd $(BIN); mv $(BINARY_NAME)-$$OS-$$ARCH/$(BINARY_NAME) $(BINARY_NAME)-$$OS-$$ARCH/$(BINARY_NAME).exe; zip -r $(BINARY_NAME)-$$OS-$$ARCH.zip $(BINARY_NAME)-$$OS-$$ARCH; 
 
 build_all: clean build_ui test build_linux_amd64 build_linux_arm64 build_linux_arm_6 build_linux_arm_7 build_darwin_amd64 build_darwin_arm64 build_windows_amd64
