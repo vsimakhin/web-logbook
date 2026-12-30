@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"math"
 	"strings"
 	"time"
 
@@ -64,6 +65,7 @@ var BodyText = NewColor(0, 0, 0)
 const (
 	HeaderFontSize        float64 = 8
 	BodyFontSize          float64 = 8
+	minRemarksFontSize    float64 = BodyFontSize - 3
 	SignatureFontSize     float64 = 6
 	PageNumberFontSize    float64 = 6
 	TitlePageMainFontSize float64 = 20
@@ -493,35 +495,56 @@ func (p *PDFExporter) formatTimeFieldOptions(minutes int, formatZero bool) strin
 	}
 }
 
+// fitRemarksText picks the largest font size in [minRemarksFontSize, BodyFontSize]
+// at which value fits within the usable cell width, truncating with "..." only
+// when it still overflows at minRemarksFontSize.
+func (p *PDFExporter) fitRemarksText(w float64, value string) (float64, string) {
+	if value == "" {
+		return BodyFontSize, value
+	}
+
+	cellW := w - 2*p.pdf.GetCellMargin()
+	if cellW <= 0 {
+		cellW = w * 0.95
+	}
+
+	p.pdf.SetFont(fontRegular, "", BodyFontSize)
+	strW := p.pdf.GetStringWidth(value)
+	if strW <= cellW {
+		return BodyFontSize, value
+	}
+
+	// Scale proportionally (rounded down to 0.1 pt) and verify against GetStringWidth.
+	fontSize := math.Floor(BodyFontSize*(cellW/strW)*10) / 10
+	if fontSize < minRemarksFontSize {
+		fontSize = minRemarksFontSize
+	}
+
+	p.pdf.SetFont(fontRegular, "", fontSize)
+	for fontSize > minRemarksFontSize && p.pdf.GetStringWidth(value) > cellW {
+		fontSize = math.Max(minRemarksFontSize, math.Round((fontSize-0.1)*10)/10)
+		p.pdf.SetFont(fontRegular, "", fontSize)
+	}
+
+	if p.pdf.GetStringWidth(value) > cellW {
+		runes := []rune(value)
+		for len(runes) > 3 && p.pdf.GetStringWidth(string(runes)+"...") > cellW {
+			runes = runes[:len(runes)-1]
+		}
+		value = string(runes) + "..."
+	}
+
+	return fontSize, value
+}
+
 // printBodyRemarksCell prints remarks cell in the row of the logbook
 func (p *PDFExporter) printBodyRemarksCell(w float64, value string, signature string, uuid string, fill bool) {
 	if w <= 0 {
 		return
 	}
 
-	// Use the actual rendered string width at each candidate font size to decide
-	// how to fit the remark into the cell, independent of the column width setting.
-	cellW := w * 0.95 // leave a small margin
-
-	strW := p.pdf.GetStringWidth(value)
-	if strW > cellW {
-		// Try smaller font (BodyFontSize-2) first
-		p.pdf.SetFont(fontRegular, "", BodyFontSize-2)
-		strW = p.pdf.GetStringWidth(value)
-	}
-	if strW > cellW {
-		// Still too wide — use smallest font and truncate if necessary
-		p.pdf.SetFont(fontRegular, "", BodyFontSize-3)
-		strW = p.pdf.GetStringWidth(value)
-		if strW > cellW {
-			// Drop characters until it fits
-			for len(value) > 3 && p.pdf.GetStringWidth(value+"...") > cellW {
-				value = value[:len(value)-1]
-			}
-			value = value + "..."
-		}
-	}
-
+	fontSize, value := p.fitRemarksText(w, value)
+	p.pdf.SetFont(fontRegular, "", fontSize)
 	p.pdf.CellFormat(w, p.Export.BodyRow, value, "1", 0, "L", fill, 0, "")
 	p.pdf.SetFont(fontRegular, "", BodyFontSize)
 
