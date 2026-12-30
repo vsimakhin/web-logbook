@@ -69,7 +69,7 @@ The application will automatically create a local SQLite database on the first s
 
 ## [Unreleased]
 
-- Fix: Custom fields can be created again on databases upgraded from earlier versions.
+- Fix: Removed obsolete database fields for custom fields that could cause errors when creating new custom fields.
 
 ## [5.1.0] - 23.12.2026
 
