@@ -493,3 +493,90 @@ func TestCustomFieldPDFCategoryOverride(t *testing.T) {
 		t.Errorf("cf3 Category = %q, want %q", colMap["custom_fields."+cf3].Category, "Custom")
 	}
 }
+
+func TestExtendedSimDateFormatting(t *testing.T) {
+	tests := []struct {
+		name       string
+		dateFormat string
+		simType    string
+		wantDate   string
+		wantSim    string
+	}{
+		{
+			name:       "sim record DD/MM/YYYY",
+			dateFormat: "DD/MM/YYYY",
+			simType:    "FNPT II",
+			wantDate:   "",
+			wantSim:    "15/01/2026",
+		},
+		{
+			name:       "sim record MM/DD/YYYY",
+			dateFormat: "MM/DD/YYYY",
+			simType:    "FFS",
+			wantDate:   "",
+			wantSim:    "01/15/2026",
+		},
+		{
+			name:       "sim record YYYY-MM-DD",
+			dateFormat: "YYYY-MM-DD",
+			simType:    "FFS",
+			wantDate:   "",
+			wantSim:    "2026-01-15",
+		},
+		{
+			name:       "sim record empty format defaults to DD/MM/YYYY",
+			dateFormat: "",
+			simType:    "FFS",
+			wantDate:   "",
+			wantSim:    "15/01/2026",
+		},
+		{
+			name:       "flight record DD/MM/YYYY",
+			dateFormat: "DD/MM/YYYY",
+			simType:    "",
+			wantDate:   "15/01/2026",
+			wantSim:    "",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			exp, err := NewPDFExporter(PDFA4, "Pilot", "LIC-123", "Address", "Sig", "", models.ExportPDF{
+				LogbookRows:      10,
+				IsExtended:       true,
+				DateFieldsFormat: tc.dateFormat,
+				TableProfile: models.Profile{
+					TableColumns: []string{"date", "sim_type", "remarks"},
+				},
+			}, models.FlightRecord{})
+			if err != nil {
+				t.Fatalf("NewPDFExporter failed: %v", err)
+			}
+
+			exp.buildLayout()
+			colMap := make(map[string]*pdfColumn)
+			for i := range exp.layout {
+				colMap[exp.layout[i].Field] = &exp.layout[i]
+			}
+
+			dateCol, ok := colMap["date"]
+			if !ok {
+				t.Fatalf("missing date column in layout")
+			}
+			simDateCol, ok := colMap["sim_date"]
+			if !ok {
+				t.Fatalf("missing sim_date column in extended layout")
+			}
+
+			rec := models.FlightRecord{Date: "2026-01-15"}
+			rec.SIM.Type = tc.simType
+
+			if got := exp.bodyCellValue(dateCol, &rec); got != tc.wantDate {
+				t.Errorf("date cell = %q, want %q", got, tc.wantDate)
+			}
+			if got := exp.bodyCellValue(simDateCol, &rec); got != tc.wantSim {
+				t.Errorf("sim_date cell = %q, want %q", got, tc.wantSim)
+			}
+		})
+	}
+}

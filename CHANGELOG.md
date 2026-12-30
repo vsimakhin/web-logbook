@@ -2,7 +2,8 @@
 
 ## [Unreleased]
 
-- Fix: Custom fields can be created again on databases upgraded from earlier versions.
+- Fix: Removed obsolete database fields for custom fields that could cause errors when creating new custom fields.
+- Fix: Extended PDF export now applies the configured date format to simulator session dates.
 
 ## [5.1.0] - 23.12.2026
 
